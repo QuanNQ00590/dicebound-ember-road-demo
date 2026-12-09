@@ -1,0 +1,2325 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="robots" content="noindex,nofollow" />
+<meta name="description" content="DICEBOUND: Ember Road — playable prototype. Roll, move, loot, upgrade." />
+<meta property="og:title" content="DICEBOUND: Ember Road — Playable Prototype" />
+<meta property="og:description" content="Roll the die, clear the road, collect gear. A casual linear dice RPG prototype." />
+<meta property="og:type" content="website" />
+<title>DICEBOUND: Ember Road — Playable Prototype</title>
+<style>
+  :root{
+    --ink:#231812;
+    --ink-soft:#4e3a2c;
+    --parch:#fff6e3;
+    --parch2:#f3e1bd;
+    --wood:#8a5632;
+    --gold:#f7b538;
+    --orange:#ea5d2c;
+    --green:#55b848;
+    --blue:#3ca4e8;
+    --red:#e64545;
+    --purple:#9b65e6;
+    --shadow:0 4px 0 var(--ink);
+    --shadow-sm:0 3px 0 var(--ink);
+
+    /* 6 RARITY COLORS */
+    --r0:#f1f5f9; --r0-b:#94a3b8; --r0-t:#475569; /* Common - Trắng */
+    --r1:#bbf7d0; --r1-b:#22c55e; --r1-t:#15803d; /* Uncommon - Xanh lá */
+    --r2:#bae6fd; --r2-b:#0ea5e9; --r2-t:#0369a1; /* Rare - Xanh dương */
+    --r3:#e9d5ff; --r3-b:#a855f7; --r3-t:#7e22ce; /* Epic - Tím */
+    --r4:#fef08a; --r4-b:#eab308; --r4-t:#a16207; /* Legend - Vàng */
+    --r5:#fecaca; --r5-b:#ef4444; --r5-t:#b91c1c; /* Mythic - Đỏ */
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+  html,body{
+    margin:0;padding:0;height:100%;
+    font-family:"Trebuchet MS","Segoe UI",system-ui,-apple-system,sans-serif;
+    background:#1e1612 radial-gradient(circle at 50% 0%,#3c2a1e 0%,#1a120e 75%);
+    color:var(--ink);overflow:hidden;
+  }
+  body{display:flex;justify-content:center;align-items:center}
+
+  .app{
+    width:100%;max-width:430px;height:100dvh;max-height:860px;
+    display:flex;flex-direction:column;position:relative;overflow:hidden;
+    background:linear-gradient(180deg,#5b8e69 0%,#83b278 46%,#d9c686 100%);
+    border-left:3px solid var(--ink);border-right:3px solid var(--ink);
+    box-shadow:0 24px 70px rgba(0,0,0,.65);
+  }
+  @media (min-width:450px){.app{height:96dvh;border:4px solid var(--ink);border-radius:26px}}
+  .app.ch-2{background:linear-gradient(180deg,#2e6b6b 0%,#4f958a 48%,#9dc4a3 100%)}
+  .app.ch-3{background:linear-gradient(180deg,#7a372a 0%,#b85a3a 48%,#e3a466 100%)}
+  .app.shake{animation:appShake .28s ease-in-out}
+  @keyframes appShake{0%,100%{transform:translate(0,0)}20%{transform:translate(-5px,3px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(4px,2px)}}
+
+  .stroke{
+    color:#fff;
+    text-shadow:-1.5px -1.5px 0 var(--ink),1.5px -1.5px 0 var(--ink),-1.5px 1.5px 0 var(--ink),1.5px 1.5px 0 var(--ink),0 2.5px 0 var(--ink);
+  }
+
+  /* RARITY UTILITIES */
+  .rar-0{background:var(--r0);border-color:var(--r0-b)!important} .rt-0{color:var(--r0-t)}
+  .rar-1{background:var(--r1);border-color:var(--r1-b)!important} .rt-1{color:var(--r1-t)}
+  .rar-2{background:var(--r2);border-color:var(--r2-b)!important} .rt-2{color:var(--r2-t)}
+  .rar-3{background:var(--r3);border-color:var(--r3-b)!important} .rt-3{color:var(--r3-t)}
+  .rar-4{background:var(--r4);border-color:var(--r4-b)!important} .rt-4{color:var(--r4-t)}
+  .rar-5{background:var(--r5);border-color:var(--r5-b)!important} .rt-5{color:var(--r5-t)}
+
+  /* ===== TOP BAR ===== */
+  .topBar{
+    display:flex;align-items:center;justify-content:space-between;gap:5px;
+    padding:9px 10px 7px;
+    background:linear-gradient(180deg,rgba(35,24,18,.78),rgba(35,24,18,.32));
+    z-index:10;flex:0 0 auto;
+  }
+  .resGroup{display:flex;align-items:center;gap:5px;flex:1}
+  .pill{
+    display:flex;align-items:center;gap:4px;
+    background:rgba(35,24,18,.86);border:2.5px solid var(--ink);border-radius:999px;
+    padding:3px 8px 3px 4px;color:#fff;font-weight:900;font-size:11.5px;
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.14),0 2px 0 rgba(0,0,0,.35);
+    cursor:pointer;position:relative;
+  }
+  .pill img{width:18px;height:18px;object-fit:contain;filter:drop-shadow(0 1px 1px #000)}
+  .pill .plus{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:14px;height:14px;border-radius:50%;background:var(--green);border:1.5px solid var(--ink);
+    font-size:10px;line-height:1;margin-left:1px;
+  }
+  .iconBtn{
+    width:33px;height:33px;border-radius:10px;padding:0;position:relative;
+    display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(180deg,#ffeed0,#dfc28c);
+    border:2.5px solid var(--ink);box-shadow:var(--shadow-sm);
+    font-size:15px;color:var(--ink);cursor:pointer;flex:0 0 33px;
+  }
+  .iconBtn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+
+  /* ===== BUTTONS ===== */
+  button.btn{
+    font-family:inherit;font-weight:900;letter-spacing:.02em;
+    border:3px solid var(--ink);border-radius:13px;
+    padding:9px 12px;font-size:13px;color:#fff;cursor:pointer;position:relative;
+    box-shadow:var(--shadow),inset 0 3px 0 rgba(255,255,255,.35);
+    transition:transform .06s,box-shadow .06s;text-shadow:0 1.5px 0 var(--ink);
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  }
+  button.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+  button.btn:disabled{opacity:.48;filter:grayscale(.45);cursor:not-allowed}
+  .btn-gold{background:linear-gradient(180deg,#ffd15c 0%,#f49c24 100%)}
+  .btn-orange{background:linear-gradient(180deg,#ff7f45 0%,#e34b1e 100%)}
+  .btn-green{background:linear-gradient(180deg,#70d459 0%,#3f9c31 100%)}
+  .btn-blue{background:linear-gradient(180deg,#5dc0ff 0%,#2882c9 100%)}
+  .btn-purple{background:linear-gradient(180deg,#b784ff 0%,#7e46cf 100%)}
+  .btn-cream{background:linear-gradient(180deg,#fff7e6 0%,#e6cfa0 100%);color:var(--ink);text-shadow:none}
+  .btn-red{background:linear-gradient(180deg,#ff6b6b 0%,#cc2b2b 100%)}
+  .btn-sm{padding:6px 9px;font-size:11.5px;border-radius:10px;border-width:2.5px;box-shadow:var(--shadow-sm),inset 0 2px 0 rgba(255,255,255,.35)}
+  .btn-xs{padding:4px 7px;font-size:10.5px;border-radius:8px;border-width:2px;box-shadow:0 2px 0 var(--ink)}
+
+  /* ===== MAIN VIEW ===== */
+  .viewWrap{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;display:flex;flex-direction:column}
+  .viewWrap::-webkit-scrollbar{width:5px}
+  .viewWrap::-webkit-scrollbar-thumb{background:rgba(35,24,18,.35);border-radius:99px}
+
+  /* ===== HOME ===== */
+  .homeView{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:7px 12px 10px;gap:6px}
+  .chapterBanner{
+    width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
+    background:linear-gradient(180deg,var(--parch),var(--parch2));
+    border:3px solid var(--ink);border-radius:15px;padding:6px 9px;box-shadow:var(--shadow-sm);
+  }
+  .chNav{
+    width:30px;height:30px;border-radius:9px;border:2.5px solid var(--ink);
+    background:linear-gradient(180deg,#ffd15c,#f49c24);color:var(--ink);
+    font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 2px 0 var(--ink);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .chNav:disabled{opacity:.35;cursor:not-allowed}
+  .chTitle{text-align:center;flex:1;line-height:1.15}
+  .chTitle .kicker{font-size:9.5px;font-weight:900;color:var(--wood);letter-spacing:.12em;text-transform:uppercase}
+  .chTitle .name{font-family:Georgia,serif;font-size:16px;font-weight:900;color:var(--ink)}
+
+  .islandStage{position:relative;width:100%;flex:1;min-height:150px;max-height:215px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .islandGlow{position:absolute;width:215px;height:215px;border-radius:50%;background:radial-gradient(circle,rgba(255,245,190,.55) 0%,rgba(255,245,190,0) 70%);pointer-events:none}
+  .islandImg{max-width:76%;max-height:165px;object-fit:contain;position:relative;z-index:1;filter:drop-shadow(0 10px 12px rgba(35,24,18,.42));animation:floatIsland 3.4s ease-in-out infinite}
+  @keyframes floatIsland{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  .stagePills{display:flex;gap:6px;justify-content:center;align-items:center;margin-top:2px;z-index:2}
+  .stageDot{
+    display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 8px;
+    border-radius:11px;border:2.5px solid var(--ink);background:var(--parch);
+    cursor:pointer;box-shadow:0 2px 0 var(--ink);font-size:10.5px;font-weight:900;color:var(--ink);
+  }
+  .stageDot.active{background:linear-gradient(180deg,#ffe07d,#f7a928);transform:scale(1.07)}
+  .stageDot.locked{opacity:.5;background:#cbbba0;cursor:not-allowed}
+  .stageDot .miniStars{font-size:9px;color:#e08a00}
+
+  .starBarCard{
+    width:100%;background:linear-gradient(180deg,var(--parch),var(--parch2));
+    border:2.5px solid var(--ink);border-radius:14px;padding:6px 10px;
+    box-shadow:var(--shadow-sm);display:flex;align-items:center;gap:8px;
+  }
+  .starBarLeft{font-size:11px;font-weight:900;color:var(--wood);white-space:nowrap;display:flex;align-items:center;gap:3px}
+  .starBarLeft img{width:16px;height:16px}
+  .starChests{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .starChestBtn{
+    display:flex;align-items:center;justify-content:center;gap:4px;
+    background:#fffaf0;border:2px solid var(--ink);border-radius:10px;padding:4px 5px;
+    font-size:10.5px;font-weight:900;color:var(--ink);cursor:pointer;
+  }
+  .starChestBtn img{width:19px;height:19px;object-fit:contain}
+  .starChestBtn.ready{background:linear-gradient(180deg,#ffe47a,#f7a928);animation:pulseReady 1.2s ease-in-out infinite}
+  @keyframes pulseReady{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+  .starChestBtn.claimed{opacity:.55;background:#dfd2b8}
+
+  .heroStrip{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .statCard{background:linear-gradient(180deg,var(--parch),var(--parch2));border:2.5px solid var(--ink);border-radius:13px;padding:6px 9px;box-shadow:var(--shadow-sm)}
+  .statCard .lbl{font-size:9px;font-weight:900;color:var(--wood);text-transform:uppercase;letter-spacing:.08em}
+  .statCard .big{font-size:15.5px;font-weight:900;color:var(--ink);display:flex;align-items:center;gap:4px}
+  .xpTrack{height:6px;background:#d6c19b;border:1.5px solid var(--ink);border-radius:99px;overflow:hidden;margin-top:2px}
+  .xpTrack i{display:block;height:100%;background:linear-gradient(90deg,#3ca4e8,#78d4ff)}
+
+  .playCtaWrap{width:100%;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .playBtn{width:88%;padding:12px 16px;font-size:20px;letter-spacing:.08em;border-radius:17px}
+  .costBadge{display:inline-flex;align-items:center;gap:3px;background:rgba(35,24,18,.82);color:#ffe169;border:2px solid var(--ink);border-radius:999px;padding:2px 8px;font-size:12px;margin-left:5px}
+  .costBadge img{width:14px;height:14px}
+
+  /* ===== TAB PANELS ===== */
+  .tabPage{padding:8px 10px 14px;display:flex;flex-direction:column;gap:8px}
+  .panelBox{background:linear-gradient(180deg,var(--parch),var(--parch2));border:3px solid var(--ink);border-radius:16px;padding:10px;box-shadow:var(--shadow)}
+  .panelHead{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:7px;flex-wrap:wrap}
+  .panelHead h2{margin:0;font-family:Georgia,serif;font-size:16px;color:var(--ink)}
+  .panelHead .subTag{font-size:10px;font-weight:900;background:#e6d1a8;border:2px solid var(--ink);border-radius:999px;padding:2px 8px}
+
+  /* ===== NEW 8-SLOT PAPERDOLL GEAR UI (Reference Screenshot Style) ===== */
+  .paperdollStage{
+    background:radial-gradient(ellipse at 50% 35%,#3b4f6b 0%,#232f42 62%,#171f2c 100%);
+    border:3px solid var(--ink);border-radius:16px;padding:10px 8px 8px;
+    box-shadow:var(--shadow);color:#fff;position:relative;overflow:hidden;
+  }
+  .pdGrid{display:grid;grid-template-columns:56px 1fr 56px;gap:6px;align-items:center}
+  .pdCol{display:flex;flex-direction:column;gap:6px;align-items:center}
+  .eqSlot{
+    width:54px;height:54px;border-radius:11px;border:3px solid #475569;
+    background:rgba(15,23,42,.55);position:relative;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:inset 0 2px 5px rgba(0,0,0,.45),0 2px 0 var(--ink);
+    transition:transform .08s,box-shadow .1s;
+  }
+  .eqSlot:hover{transform:scale(1.06);z-index:3}
+  .eqSlot.selected{box-shadow:0 0 0 2.5px #ffe169,0 0 12px rgba(255,225,105,.7)}
+  .eqSlot .slotEmptyIcon{opacity:.35;width:28px;height:28px}
+  .eqSlot .itemGraphic{width:38px;height:38px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+  .eqSlot .lvTag{
+    position:absolute;bottom:1px;right:3px;font-size:10px;font-weight:900;color:#fff;
+    text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000;
+  }
+  .eqSlot .slotTag{
+    position:absolute;top:1px;left:2px;font-size:8px;font-weight:900;
+    background:rgba(15,23,42,.75);color:#e2e8f0;padding:0 3px;border-radius:4px;
+  }
+  .pdCenter{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+  .heroAvatarBox{
+    width:142px;height:146px;position:relative;display:flex;align-items:center;justify-content:center;
+  }
+  .heroPedestal{
+    position:absolute;bottom:4px;width:126px;height:24px;border-radius:50%;
+    background:radial-gradient(ellipse,#64748b 0%,#1e293b 70%);border:2px solid #0f172a;opacity:.85;
+  }
+  .heroStatsBar{
+    width:100%;background:rgba(15,23,42,.78);border:2px solid #475569;border-radius:10px;
+    padding:5px 7px;text-align:center;
+  }
+  .heroPwrLine{font-size:13.5px;font-weight:900;color:#ffe169;letter-spacing:.03em}
+  .heroSubLine{font-size:9.5px;font-weight:800;color:#cbd5e1;margin-top:1px}
+
+  /* INVENTORY GRID (Reference Screenshot Bottom Half) */
+  .invPanel{
+    background:linear-gradient(180deg,var(--parch),var(--parch2));
+    border:3px solid var(--ink);border-radius:16px;padding:9px;box-shadow:var(--shadow);
+  }
+  .invHeader{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:6px;flex-wrap:wrap}
+  .invTitle{font-family:Georgia,serif;font-size:15px;font-weight:900;color:var(--ink)}
+  .invBody{display:grid;grid-template-columns:76px 1fr;gap:7px;align-items:start}
+  .invSidebar{display:flex;flex-direction:column;gap:3px;max-height:172px;overflow-y:auto;padding-right:2px}
+  .invSidebar::-webkit-scrollbar{width:3px}
+  .invSidebar::-webkit-scrollbar-thumb{background:rgba(35,24,18,.3);border-radius:99px}
+  .catBtn{
+    border:2px solid var(--ink);border-radius:8px;padding:4px 5px;
+    background:#fffaf0;color:var(--ink);font-size:9.5px;font-weight:900;
+    text-align:left;cursor:pointer;display:flex;align-items:center;gap:4px;
+    white-space:nowrap;overflow:hidden;
+  }
+  .catBtn.active{background:linear-gradient(180deg,#ffd15c,#f49c24)}
+  .invGrid{
+    display:grid;grid-template-columns:repeat(5,1fr);gap:5px;
+    max-height:172px;overflow-y:auto;padding:2px;
+  }
+  .invGrid::-webkit-scrollbar{width:4px}
+  .invGrid::-webkit-scrollbar-thumb{background:rgba(35,24,18,.35);border-radius:99px}
+  .invCell{
+    aspect-ratio:1/1;border-radius:9px;border:2.5px solid #bfa984;
+    background:rgba(160,136,100,.24);position:relative;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .invCell.filled{cursor:pointer;box-shadow:0 2px 0 rgba(35,24,18,.35)}
+  .invCell.filled:hover{transform:scale(1.06);z-index:3}
+  .invCell.selected{box-shadow:0 0 0 2.5px #231812,0 0 0 4.5px #ffe169;z-index:4}
+  .invCell .itemGraphic{width:76%;height:76%;object-fit:contain;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+  .invCell .lvTag{
+    position:absolute;bottom:0;right:2px;font-size:9px;font-weight:900;color:#fff;
+    text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000;
+  }
+  .invCell .upArrow{
+    position:absolute;top:1px;left:2px;font-size:9px;font-weight:900;color:#16a34a;
+    text-shadow:0 0 2px #fff;
+  }
+
+  /* SELECTED ITEM ACTION BAR */
+  .selActionBar{
+    margin-top:7px;background:#fffaf0;border:2.5px solid var(--ink);border-radius:12px;
+    padding:7px 9px;display:flex;align-items:center;justify-content:space-between;gap:7px;
+  }
+  .selMeta{min-width:0;flex:1}
+  .selMeta .sName{font-size:12px;font-weight:900;line-height:1.15}
+  .selMeta .sStat{font-size:10px;font-weight:700;color:var(--ink-soft);line-height:1.25}
+  .selBtns{display:flex;gap:4px;flex-shrink:0}
+
+  /* FLOATING TOOLTIP */
+  .itemTooltip{
+    position:fixed;z-index:120;pointer-events:none;display:none;
+    width:210px;background:rgba(24,18,16,.96);color:#f8fafc;
+    border:2.5px solid #f7b538;border-radius:12px;padding:8px 10px;
+    box-shadow:0 10px 26px rgba(0,0,0,.6);font-size:11px;line-height:1.35;
+  }
+  .itemTooltip.show{display:block}
+  .ttHead{display:flex;justify-content:space-between;align-items:center;gap:4px;border-bottom:1px solid rgba(255,255,255,.15);padding-bottom:4px;margin-bottom:4px}
+  .ttName{font-weight:900;font-size:12px}
+  .ttRar{font-size:9.5px;font-weight:900;padding:1px 5px;border-radius:99px;background:rgba(255,255,255,.12)}
+  .ttStats{font-size:10.5px;color:#e2e8f0}
+  .ttDiffUp{color:#4ade80;font-weight:900} .ttDiffDn{color:#f87171;font-weight:900}
+  .ttPass{margin-top:4px;padding:3px 5px;border-radius:6px;background:rgba(168,85,247,.25);color:#e9d5ff;font-size:10px;font-weight:800}
+  .ttFoot{margin-top:4px;font-size:9.5px;color:#fde047;display:flex;justify-content:space-between}
+
+  /* ===== NEW DICE COLLECTION & 2-SLOT EQUIP TAB ===== */
+  .diceSlotsRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}
+  .diceEquipSlot{
+    background:#fffaf0;border:3px solid var(--ink);border-radius:14px;padding:8px;
+    cursor:pointer;box-shadow:0 3px 0 var(--ink);position:relative;
+    display:flex;flex-direction:column;gap:4px;transition:transform .08s;
+  }
+  .diceEquipSlot.activeTarget{box-shadow:0 0 0 2.5px #231812,0 0 0 5px #ffe169}
+  .dSlotBadge{font-size:9px;font-weight:900;text-transform:uppercase;color:var(--wood);display:flex;justify-content:space-between}
+  .dSlotTop{display:flex;align-items:center;gap:7px}
+  .dieIconChip{
+    width:40px;height:40px;border-radius:10px;border:2.5px solid var(--ink);
+    display:flex;align-items:center;justify-content:center;font-size:21px;flex:0 0 40px;
+    box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);
+  }
+  .dSlotDesc{font-size:9.5px;font-weight:700;color:var(--ink-soft);line-height:1.25}
+
+  .filterRow{display:flex;gap:4px;margin-bottom:7px;flex-wrap:wrap}
+  .filterBtn{
+    border:2px solid var(--ink);border-radius:999px;padding:3px 8px;
+    background:#fffaf0;color:var(--ink);font-size:10px;font-weight:900;cursor:pointer;
+  }
+  .filterBtn.active{background:linear-gradient(180deg,#ffd15c,#f49c24)}
+
+  .diceCatalog{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .dieCard{
+    background:#fffaf0;border:2.5px solid var(--ink);border-radius:13px;padding:7px;
+    display:flex;flex-direction:column;gap:4px;position:relative;
+    box-shadow:0 3px 0 rgba(35,24,18,.22);
+  }
+  .dieCard.locked{opacity:.58;filter:grayscale(.55)}
+  .dieCardTop{display:flex;align-items:center;gap:6px}
+  .dieCardTop .dieIconChip{width:34px;height:34px;font-size:18px;flex:0 0 34px}
+  .dieCardName{font-size:11px;font-weight:900;line-height:1.15}
+  .dieCardSub{font-size:9.5px;font-weight:800;color:var(--wood)}
+  .dieCardDesc{font-size:9.5px;font-weight:700;color:var(--ink-soft);line-height:1.28;background:#f4e6c8;border-radius:7px;padding:4px 5px;flex:1}
+  .copyBarWrap{display:flex;align-items:center;gap:5px;font-size:9.5px;font-weight:900}
+  .copyTrack{flex:1;height:7px;background:#d8c39b;border:1.5px solid var(--ink);border-radius:99px;overflow:hidden}
+  .copyTrack i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#86efac)}
+  .eqPillTag{
+    position:absolute;top:-6px;right:6px;background:#231812;color:#ffe169;
+    font-size:8.5px;font-weight:900;padding:1px 6px;border-radius:99px;border:1.5px solid #ffe169;
+  }
+
+  /* ===== GACHA (2 BANNERS: GEAR / DICE) & SHOP ===== */
+  .bannerSwitch{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+  .gachaHero{display:flex;flex-direction:column;align-items:center;padding:6px 0 4px}
+  .chestArt{width:118px;height:118px;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(35,24,18,.35))}
+  .chestArt.shake{animation:chestShake .45s ease-in-out}
+  @keyframes chestShake{0%,100%{transform:rotate(0) scale(1)}25%{transform:rotate(-8deg) scale(1.06)}50%{transform:rotate(8deg) scale(1.1)}75%{transform:rotate(-5deg) scale(1.06)}}
+  .pityBarWrap{width:100%;margin:5px 0}
+  .pityTrack{height:11px;background:#d8c39b;border:2px solid var(--ink);border-radius:99px;overflow:hidden}
+  .pityTrack i{display:block;height:100%;background:linear-gradient(90deg,#9b65e6,#f7b538);transition:width .3s}
+  .gachaBtns{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}
+  .shopList{display:flex;flex-direction:column;gap:7px}
+  .shopItem{display:flex;align-items:center;gap:9px;background:#fffaf0;border:2.5px solid var(--ink);border-radius:13px;padding:8px}
+  .shopItem img{width:38px;height:38px;object-fit:contain}
+  .shopItem .sInfo{flex:1}
+  .shopItem .sTitle{font-size:12.5px;font-weight:900}
+  .shopItem .sDesc{font-size:10.5px;color:var(--ink-soft);font-weight:700}
+
+  /* ===== BOTTOM NAV ===== */
+  .bottomNav{
+    display:grid;grid-template-columns:repeat(5,1fr);gap:4px;
+    padding:6px 8px 8px;background:linear-gradient(180deg,#6c4226,#4b2c17);
+    border-top:3px solid var(--ink);z-index:15;flex:0 0 auto;
+  }
+  .navBtn{
+    border:2.5px solid var(--ink);border-radius:12px;padding:5px 2px;
+    background:linear-gradient(180deg,#8c5834,#683e22);color:#f5dfc0;
+    font-size:10px;font-weight:900;display:flex;flex-direction:column;align-items:center;gap:2px;
+    cursor:pointer;box-shadow:0 2px 0 var(--ink);position:relative;
+  }
+  .navBtn img{width:21px;height:21px;object-fit:contain;filter:drop-shadow(0 1px 1px #000)}
+  .navBtn.active{background:linear-gradient(180deg,#ffd463,#f0981f);color:var(--ink);transform:translateY(-4px);box-shadow:0 4px 0 var(--ink)}
+  .navDot{position:absolute;top:-4px;right:-2px;width:12px;height:12px;border-radius:50%;background:#ff3b3b;border:2px solid var(--ink);display:none}
+  .navDot.show{display:block}
+
+  /* ===== BOARD SCREEN ===== */
+  .boardScreen{flex:1;display:none;flex-direction:column;overflow:hidden;position:relative}
+  .boardScreen.active{display:flex}
+  .boardHud{
+    background:linear-gradient(180deg,rgba(35,24,18,.84),rgba(35,24,18,.58));
+    padding:7px 10px;border-bottom:3px solid var(--ink);
+    display:flex;flex-direction:column;gap:5px;flex:0 0 auto;z-index:10;
+  }
+  .hudRow1{display:flex;align-items:center;gap:5px}
+  .hpBox{flex:1;background:#2e1d16;border:2.5px solid var(--ink);border-radius:11px;padding:4px 7px;display:flex;align-items:center;gap:6px}
+  .hpBox img{width:19px;height:19px;object-fit:contain}
+  .hpTrackWrap{flex:1}
+  .hpNums{display:flex;justify-content:space-between;font-size:10px;font-weight:900;color:#fff;margin-bottom:2px}
+  .hpTrack{height:9px;background:#140d0a;border:1.5px solid #000;border-radius:99px;overflow:hidden}
+  .hpTrack i{display:block;height:100%;background:linear-gradient(90deg,#e63939,#ff6e54);transition:width .25s}
+  .miniStatPill{background:var(--parch);border:2.5px solid var(--ink);border-radius:10px;padding:3px 6px;font-size:9.5px;font-weight:900;color:var(--ink);line-height:1.25;text-align:center}
+  .hudCtrl{display:flex;gap:4px}
+  .hudCtrlBtn{height:31px;padding:0 7px;border-radius:9px;border:2.5px solid var(--ink);background:linear-gradient(180deg,#ffeed0,#dfc28c);color:var(--ink);font-size:10.5px;font-weight:900;cursor:pointer;box-shadow:0 2px 0 var(--ink)}
+  .hudCtrlBtn.on{background:linear-gradient(180deg,#70d459,#3f9c31);color:#fff;text-shadow:0 1px 0 var(--ink)}
+  .progRow{display:flex;align-items:center;gap:6px}
+  .progLbl{font-size:10.5px;font-weight:900;color:#ffe169;white-space:nowrap}
+  .progTrack{flex:1;height:11px;background:#241712;border:2px solid var(--ink);border-radius:99px;position:relative;overflow:visible}
+  .progFill{height:100%;background:linear-gradient(90deg,#f7b538,#ffe47a);border-radius:99px;transition:width .25s}
+  .miniBossMark{position:absolute;left:51%;top:50%;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;background:#7e46cf;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:9px;color:#fff}
+  .progBoss{width:22px;height:22px;object-fit:contain;filter:drop-shadow(0 1px 1px #000)}
+
+  .boardViewport{flex:1;overflow-y:auto;position:relative;padding:18px 0 36px;scroll-behavior:smooth}
+  .boardViewport::-webkit-scrollbar{width:5px}
+  .boardViewport::-webkit-scrollbar-thumb{background:rgba(35,24,18,.35);border-radius:99px}
+  .boardCanvas{position:relative;width:100%;margin:0 auto}
+  .pathSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+
+  .bNode{position:absolute;width:78px;height:70px;transform:translate(-50%,-50%);z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .bNode .tileBase{width:68px;height:52px;object-fit:contain;position:relative;z-index:1;filter:drop-shadow(0 4px 2px rgba(35,24,18,.38))}
+  .bNode.t-monster .tileBase{filter:drop-shadow(0 4px 2px rgba(35,24,18,.38)) sepia(.35) hue-rotate(-38deg) saturate(1.8)}
+  .bNode.t-elite .tileBase{filter:drop-shadow(0 4px 2px rgba(35,24,18,.38)) sepia(.45) hue-rotate(235deg) saturate(2.1)}
+  .bNode.t-miniboss .tileBase{width:76px;height:58px;filter:drop-shadow(0 5px 4px rgba(35,24,18,.5)) sepia(.55) hue-rotate(255deg) saturate(2.6)}
+  .bNode.t-boss .tileBase{width:84px;height:64px;filter:drop-shadow(0 5px 4px rgba(35,24,18,.5)) sepia(.6) hue-rotate(-50deg) saturate(2.6)}
+  .bNode.t-camp .tileBase{filter:drop-shadow(0 4px 2px rgba(35,24,18,.38)) sepia(.45) hue-rotate(65deg) saturate(1.6)}
+  .bNode.t-resource .tileBase,.bNode.t-chest .tileBase{filter:drop-shadow(0 4px 2px rgba(35,24,18,.38)) sepia(.55) hue-rotate(8deg) saturate(2)}
+  .bNode.t-shop .tileBase,.bNode.t-dice .tileBase,.bNode.t-mystery .tileBase{filter:drop-shadow(0 4px 2px rgba(35,24,18,.38)) sepia(.4) hue-rotate(165deg) saturate(1.8)}
+  .bNode .tileIcon{position:absolute;top:2px;left:50%;transform:translateX(-50%);width:38px;height:38px;object-fit:contain;z-index:2;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45));pointer-events:none}
+  .bNode.t-miniboss .tileIcon{width:46px;height:46px;top:-4px}
+  .bNode.t-boss .tileIcon{width:52px;height:52px;top:-8px}
+  .bNode .tileTag{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);background:rgba(35,24,18,.88);color:#fff6e3;border:1.5px solid var(--ink);border-radius:99px;padding:1px 6px;font-size:9px;font-weight:900;white-space:nowrap;z-index:3}
+  .bNode.t-miniboss .tileTag{background:#6d28d9;color:#ffe169}
+  .bNode.t-boss .tileTag{background:#b91c1c;color:#ffe169}
+  .bNode.visited{opacity:.58}
+  .bNode.visited::after{content:"✓";position:absolute;top:14px;right:8px;z-index:4;width:18px;height:18px;border-radius:50%;background:var(--green);color:#fff;border:2px solid var(--ink);font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center}
+  .bNode.current{z-index:5}
+  .bNode.current .glowBg{position:absolute;width:96px;height:78px;border-radius:50%;z-index:0;background:radial-gradient(circle,rgba(255,235,120,.88) 0%,rgba(255,195,50,.42) 52%,rgba(255,195,50,0) 75%);animation:pulseGlow 1.6s ease-in-out infinite;pointer-events:none}
+  @keyframes pulseGlow{0%,100%{transform:scale(.95);opacity:.85}50%{transform:scale(1.12);opacity:1}}
+  .bNode.landPop{animation:landBounce .35s ease-out}
+  @keyframes landBounce{0%{transform:translate(-50%,-50%) scale(1)}45%{transform:translate(-50%,-58%) scale(1.16)}100%{transform:translate(-50%,-50%) scale(1)}}
+
+  .heroToken{position:absolute;z-index:6;width:44px;height:44px;transform:translate(-50%,-82%);pointer-events:none;transition:left .13s ease-out,top .13s ease-out;display:flex;align-items:center;justify-content:center}
+  .heroToken img{width:40px;height:40px;object-fit:contain;filter:drop-shadow(0 4px 3px rgba(0,0,0,.55))}
+  .heroToken .heroBadge{position:absolute;bottom:-2px;background:#ffd15c;color:var(--ink);border:2px solid var(--ink);border-radius:99px;padding:0 5px;font-size:8px;font-weight:900}
+  .heroToken.hopping img{animation:tokenHop .15s ease-out}
+  @keyframes tokenHop{0%{transform:translateY(0) scale(1)}50%{transform:translateY(-14px) scale(1.12)}100%{transform:translateY(0) scale(1)}}
+
+  .toastBox{position:absolute;left:50%;bottom:164px;transform:translateX(-50%);z-index:12;pointer-events:none;max-width:92%;background:rgba(35,24,18,.94);color:#fff6e3;border:2.5px solid #ffd15c;border-radius:999px;padding:5px 14px;font-size:11px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 12px rgba(0,0,0,.4);opacity:0;transition:opacity .2s,transform .2s}
+  .toastBox.show{opacity:1;transform:translateX(-50%) translateY(-4px)}
+  .bossWarn{position:absolute;inset:0;z-index:45;display:none;align-items:center;justify-content:center;background:rgba(150,15,15,.45);pointer-events:none}
+  .bossWarn.show{display:flex;animation:warnFlash .85s ease-in-out}
+  @keyframes warnFlash{0%,100%{opacity:0}20%,80%{opacity:1}}
+  .bossWarnBanner{width:100%;padding:16px 10px;text-align:center;background:linear-gradient(90deg,#7f1d1d,#dc2626,#7f1d1d);border-top:4px solid #ffe169;border-bottom:4px solid #ffe169;font-size:21px;font-weight:900;letter-spacing:.08em;color:#ffe169;text-shadow:0 3px 0 #000}
+  .flyParticle{position:fixed;z-index:99;width:22px;height:22px;pointer-events:none;transition:transform .62s cubic-bezier(.22,.9,.32,1),opacity .62s ease-in}
+
+  /* 2-DICE ROLL DOCK */
+  .rollDock{background:linear-gradient(180deg,#7b4b2a,#512e17);border-top:3px solid var(--ink);padding:7px 10px 9px;display:flex;flex-direction:column;gap:6px;flex:0 0 auto;z-index:10}
+  .activeDiceBar{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .activeDiePill{
+    display:flex;align-items:center;gap:6px;
+    border:2.5px solid var(--ink);border-radius:10px;padding:3px 7px;color:var(--ink);font-size:10px;font-weight:900;
+    box-shadow:0 2px 0 var(--ink);
+  }
+  .activeDiePill.rar-0{background:var(--r0)} .activeDiePill.rar-1{background:var(--r1)}
+  .activeDiePill.rar-2{background:var(--r2)} .activeDiePill.rar-3{background:var(--r3)}
+  .activeDiePill.rar-4{background:var(--r4)} .activeDiePill.rar-5{background:var(--r5)}
+  .activeDiePill .dBadge{font-size:15px}
+  .activeDiePill .dMeta{min-width:0;flex:1;line-height:1.15}
+  .activeDiePill .dNm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .activeDiePill .dLv{font-size:8.5px;color:#fde047}
+
+  .fateBarRow{display:flex;align-items:center;gap:6px}
+  .fateTrack{flex:1;height:9px;background:#26150c;border:2px solid var(--ink);border-radius:99px;overflow:hidden}
+  .fateTrack i{display:block;height:100%;background:linear-gradient(90deg,#9b65e6,#f7b538);transition:width .25s}
+  .loadedBtn{border:2.5px solid var(--ink);border-radius:999px;padding:3px 9px;font-size:10px;font-weight:900;color:#fff;cursor:pointer;background:#5c4333;box-shadow:0 2px 0 var(--ink);white-space:nowrap}
+  .loadedBtn.ready{background:linear-gradient(180deg,#c084fc,#7e22ce);color:#ffe169;animation:pulseReady 1.1s ease-in-out infinite}
+  .loadedBtn:disabled{opacity:.6;cursor:not-allowed}
+
+  .rollActionRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .twoDicePair{display:flex;align-items:center;gap:5px}
+  .dieVisual{
+    width:44px;height:44px;border-radius:11px;background:#fffaf0;
+    border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink),inset 0 -3px 0 rgba(0,0,0,.15);
+    display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+    padding:5px;gap:2px;
+  }
+  .dieVisual.rolling{animation:dieSpin .18s linear infinite}
+  @keyframes dieSpin{0%{transform:rotate(-10deg) scale(1.06)}50%{transform:rotate(10deg) scale(.94)}100%{transform:rotate(-10deg) scale(1.06)}}
+  .pip{width:100%;height:100%;border-radius:50%;background:var(--ink)}
+  .pip.red{background:#d92b2b}
+
+  .bigRollBtn{
+    flex:1;height:60px;border:3.5px solid var(--ink);border-radius:18px;padding:0 10px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    background:linear-gradient(180deg,#ff5e47 0%,#d92626 100%);
+    box-shadow:0 5px 0 var(--ink),inset 0 4px 0 rgba(255,255,255,.35);
+  }
+  .bigRollBtn:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+  .bigRollBtn:disabled{opacity:.5;filter:grayscale(.4);cursor:not-allowed}
+  .bigRollBtn img{width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+  .bigRollBtn span{font-size:19px;font-weight:900;letter-spacing:.06em}
+  .quickSideBtns{display:flex;flex-direction:column;gap:4px;width:58px}
+  .quickSideBtns button{border:2px solid var(--ink);border-radius:9px;padding:5px 2px;background:linear-gradient(180deg,#ffeed0,#dfc28c);color:var(--ink);font-size:9.5px;font-weight:900;cursor:pointer;box-shadow:0 2px 0 var(--ink)}
+
+  /* ===== MODAL & BATTLE ===== */
+  .overlay{position:absolute;inset:0;background:rgba(20,13,10,.74);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:12px;z-index:50}
+  .overlay.hidden{display:none}
+  .modal{width:100%;max-width:396px;max-height:88%;overflow-y:auto;background:linear-gradient(180deg,var(--parch),var(--parch2));border:4px solid var(--ink);border-radius:20px;padding:12px;box-shadow:0 14px 40px rgba(0,0,0,.55),inset 0 3px 0 rgba(255,255,255,.65);animation:modalPop .16s ease-out}
+  @keyframes modalPop{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+  .modalHead{text-align:center;margin-bottom:7px}
+  .modalHead h2{margin:0;font-family:Georgia,serif;font-size:18.5px;color:var(--ink)}
+  .modalHead .mSub{font-size:10px;font-weight:900;color:var(--wood);text-transform:uppercase;letter-spacing:.07em;margin-top:2px}
+  .modalArt{display:block;width:96px;height:96px;object-fit:contain;margin:4px auto 7px;filter:drop-shadow(0 6px 8px rgba(35,24,18,.35))}
+  .modal p{font-size:12px;font-weight:700;color:var(--ink-soft);text-align:center;margin:4px 0 8px;line-height:1.4}
+  .rewardRow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:7px 0}
+  .rewardChip{background:#fffaf0;border:2.5px solid var(--ink);border-radius:11px;padding:6px 4px;text-align:center;font-size:10px;font-weight:900;color:var(--ink-soft)}
+  .rewardChip b{display:block;font-size:13.5px;color:var(--ink);margin-top:2px}
+  .choices{display:flex;flex-direction:column;gap:6px;margin-top:9px}
+  .choices button small{display:block;font-size:10px;font-weight:700;opacity:.92}
+
+  .pickGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:7px}
+  .pickCard{display:flex;align-items:center;gap:7px;background:#fffaf0;border:2.5px solid var(--ink);border-radius:11px;padding:6px 8px;cursor:pointer;box-shadow:0 3px 0 var(--ink);text-align:left}
+  .pickCard .pNum{width:30px;height:30px;border-radius:8px;background:var(--gold);border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;flex:0 0 30px}
+  .pickCard .pInfo{font-size:10.5px;font-weight:900;line-height:1.2}
+  .pickCard .pDest{font-size:9.5px;font-weight:800;color:var(--wood)}
+
+  .arena{background:linear-gradient(180deg,#7db874 0%,#b8d186 58%,#d9bc7a 100%);border:3px solid var(--ink);border-radius:15px;padding:11px 9px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;position:relative;overflow:hidden;margin-bottom:7px}
+  .arena.ultFlash{animation:ultGlow .35s ease-out}
+  @keyframes ultGlow{0%{box-shadow:inset 0 0 40px #ffe169}100%{box-shadow:none}}
+  .fighter{display:flex;flex-direction:column;align-items:center;gap:4px;position:relative}
+  .fighterImgWrap{position:relative;width:80px;height:80px;display:flex;align-items:center;justify-content:center}
+  .fighterImg{width:70px;height:70px;object-fit:contain;filter:drop-shadow(0 6px 5px rgba(35,24,18,.4));transition:transform .12s,opacity .25s}
+  .fighterImg.lungeR{transform:translateX(18px) scale(1.1)}
+  .fighterImg.lungeL{transform:translateX(-18px) scale(1.1)}
+  .fighterImg.hit{animation:hitShake .22s ease-in-out}
+  .fighterImg.dead{opacity:0;transform:scale(.4) rotate(18deg)}
+  @keyframes hitShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px);filter:brightness(1.8)}75%{transform:translateX(6px)}}
+  .vsBadge{font-size:14px;font-weight:900;background:var(--orange);color:#fff;border:2.5px solid var(--ink);border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 var(--ink)}
+  .fBarWrap{width:100%}
+  .fNameRow{display:flex;justify-content:space-between;font-size:9.5px;font-weight:900;color:var(--ink);margin-bottom:2px}
+  .fBar{height:9px;background:#2b1e17;border:2px solid var(--ink);border-radius:99px;overflow:hidden}
+  .fBar i{display:block;height:100%;transition:width .2s}
+  .fBar.hero i{background:linear-gradient(90deg,#4bc441,#85eb67)}
+  .fBar.enemy i{background:linear-gradient(90deg,#e63939,#ff7654)}
+  .ultTrack{height:6px;background:#2b1e17;border:1.5px solid var(--ink);border-radius:99px;overflow:hidden;margin-top:3px}
+  .ultTrack i{display:block;height:100%;background:linear-gradient(90deg,#f7b538,#fff07a);transition:width .2s}
+  .statusTags{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;min-height:15px}
+  .sTag{font-size:8.5px;font-weight:900;padding:1px 5px;border-radius:99px;border:1.5px solid var(--ink);background:#fff}
+  .dmgFloat{position:absolute;top:0;left:50%;transform:translateX(-50%);font-size:17px;font-weight:900;pointer-events:none;z-index:5;white-space:nowrap;animation:floatUp .55s ease-out forwards}
+  @keyframes floatUp{0%{opacity:1;transform:translate(-50%,8px) scale(.85)}40%{transform:translate(-50%,-10px) scale(1.18)}100%{opacity:0;transform:translate(-50%,-28px) scale(1)}}
+  .battleCtrlRow{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:6px;margin-top:6px}
+  .battleFeed{background:#fffaf0;border:2px solid var(--ink);border-radius:10px;padding:5px 8px;height:58px;overflow-y:auto;font-size:10.5px;font-weight:800;color:var(--ink-soft)}
+  .battleFeed p{margin:0 0 2px}
+  .starsRow{display:flex;justify-content:center;gap:8px;margin:6px 0}
+  .starsRow img{width:36px;height:36px;object-fit:contain;filter:drop-shadow(0 3px 2px rgba(35,24,18,.35))}
+  .starsRow img.dim{filter:grayscale(1) opacity(.32)}
+  .questItem{display:flex;align-items:center;gap:8px;background:#fffaf0;border:2px solid var(--ink);border-radius:11px;padding:8px;margin-bottom:6px}
+  .questItem .qInfo{flex:1}
+  .questItem .qTitle{font-size:12px;font-weight:900}
+  .questItem .qProg{font-size:10px;font-weight:800;color:var(--wood)}
+  .resGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+</style>
+</head>
+<body>
+<div class="app ch-1" id="app">
+
+  <!-- TOP BAR -->
+  <div class="topBar" id="topBar">
+    <div class="resGroup">
+      <div class="pill" id="pillEnergy" onclick="openEnergyModal()">
+        <img src="assets/energy.png" alt="Energy"><span id="topEnergy">30/30</span><span class="plus">+</span>
+      </div>
+      <div class="pill" id="pillGold" onclick="switchTab('shop')">
+        <img src="assets/coin.png" alt="Gold"><span id="topGold">300</span>
+      </div>
+      <div class="pill" id="pillGem" onclick="switchTab('gacha')">
+        <img src="assets/gem.png" alt="Gem"><span id="topGem">100</span>
+      </div>
+    </div>
+    <button class="iconBtn" onclick="openQuestsModal()" title="Daily Quests">📜<span class="navDot" id="dot-quest"></span></button>
+    <button class="iconBtn" onclick="openSettings()" title="Settings">⚙️</button>
+  </div>
+
+  <!-- MAIN HUB -->
+  <div class="viewWrap" id="hubWrap">
+    <!-- HOME -->
+    <div class="homeView" id="tab-home">
+      <div class="chapterBanner">
+        <button class="chNav" id="btnPrevCh" onclick="changeChapter(-1)">◀</button>
+        <div class="chTitle">
+          <div class="kicker" id="chKicker">CHAPTER 1</div>
+          <div class="name" id="chName">Ashen Village</div>
+        </div>
+        <button class="chNav" id="btnNextCh" onclick="changeChapter(1)">▶</button>
+      </div>
+      <div class="islandStage">
+        <div class="islandGlow"></div>
+        <img class="islandImg" id="islandImg" src="assets/chapter1.png" alt="Chapter">
+        <div class="stagePills" id="stagePills"></div>
+      </div>
+      <div class="starBarCard">
+        <div class="starBarLeft"><img src="assets/star.png" alt="★"><span id="chStarTotal">0/15</span></div>
+        <div class="starChests" id="starChests"></div>
+      </div>
+      <div class="heroStrip">
+        <div class="statCard">
+          <div class="lbl">Hero Lv.<span id="heroLvLbl">1</span></div>
+          <div class="big"><img src="assets/heart.png" style="width:16px;height:16px" alt=""> <span id="homeHp">700</span></div>
+          <div class="xpTrack"><i id="homeXpBar" style="width:0%"></i></div>
+        </div>
+        <div class="statCard">
+          <div class="lbl">Combat Power</div>
+          <div class="big" style="color:#c96d00">⚔ <span id="homePower">600</span></div>
+          <div style="font-size:9.5px;font-weight:800;color:var(--ink-soft)" id="homeSubStat">ATK 140 · DEF 50</div>
+        </div>
+      </div>
+      <div class="playCtaWrap">
+        <button class="btn btn-gold playBtn" onclick="startSelectedStage()">
+          <span class="stroke">PLAY (2 DICE)</span>
+          <span class="costBadge"><img src="assets/energy.png" alt="">5</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="tabPage" id="tab-gear" style="display:none"></div>
+    <div class="tabPage" id="tab-dice" style="display:none"></div>
+    <div class="tabPage" id="tab-shop" style="display:none"></div>
+    <div class="tabPage" id="tab-gacha" style="display:none"></div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottomNav" id="bottomNav">
+    <button class="navBtn active" data-tab="home" onclick="switchTab('home')"><img src="assets/tile_start.png" alt="">Home</button>
+    <button class="navBtn" data-tab="gear" onclick="switchTab('gear')"><img src="assets/gear_weapon.png" alt="">Gear<span class="navDot" id="dot-gear"></span></button>
+    <button class="navBtn" data-tab="dice" onclick="switchTab('dice')"><img src="assets/die.png" alt="">Dice<span class="navDot" id="dot-dice"></span></button>
+    <button class="navBtn" data-tab="shop" onclick="switchTab('shop')"><img src="assets/coin.png" alt="">Shop</button>
+    <button class="navBtn" data-tab="gacha" onclick="switchTab('gacha')"><img src="assets/chest_special.png" alt="">Gacha<span class="navDot" id="dot-gacha"></span></button>
+  </nav>
+
+  <!-- BOARD SCREEN -->
+  <div class="boardScreen" id="boardScreen">
+    <div class="boardHud">
+      <div class="hudRow1">
+        <div class="hpBox">
+          <img src="assets/heart.png" alt="HP">
+          <div class="hpTrackWrap">
+            <div class="hpNums"><span>HP</span><span id="hudHpText">700/700</span></div>
+            <div class="hpTrack"><i id="hudHpBar" style="width:100%"></i></div>
+          </div>
+        </div>
+        <div class="miniStatPill" id="hudStatPill">ATK 140<br>DEF 50</div>
+        <div class="hudCtrl">
+          <button class="hudCtrlBtn" id="btnAuto" onclick="toggleAuto()">AUTO</button>
+          <button class="hudCtrlBtn" id="btnSpeed" onclick="toggleSpeed()">x1</button>
+          <button class="hudCtrlBtn" onclick="confirmQuitBoard()">🏠</button>
+        </div>
+      </div>
+      <div class="progRow">
+        <span class="progLbl" id="hudStageLbl">Ch1-1 · 0/59</span>
+        <div class="progTrack">
+          <div class="progFill" id="hudProgBar" style="width:0%"></div>
+          <span class="miniBossMark" title="Mini-Boss (Node 30)">💀</span>
+        </div>
+        <img class="progBoss" src="assets/enemy_king.png" alt="Boss">
+      </div>
+    </div>
+
+    <div class="boardViewport" id="boardViewport">
+      <div class="boardCanvas" id="boardCanvas">
+        <svg class="pathSvg" id="pathSvg"></svg>
+        <div id="nodesLayer"></div>
+        <div class="heroToken" id="heroToken">
+          <img src="assets/token.png" alt="Hero">
+          <span class="heroBadge">YOU</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="toastBox" id="toastBox"></div>
+    <div class="bossWarn" id="bossWarn"><div class="bossWarnBanner" id="bossWarnText">⚠️ WARNING!</div></div>
+
+    <div class="rollDock">
+      <div class="activeDiceBar" id="activeDiceBar"></div>
+      <div class="fateBarRow">
+        <span style="font-size:10px;font-weight:900;color:#ffe169;white-space:nowrap">🎯 Fate</span>
+        <div class="fateTrack"><i id="fateBar" style="width:0%"></i></div>
+        <button class="loadedBtn" id="btnLoaded" onclick="openLoadedDiePicker()" disabled>Loaded 0/4</button>
+      </div>
+      <div class="rollActionRow">
+        <div class="twoDicePair">
+          <div class="dieVisual" id="dieVisual1"></div>
+          <div class="dieVisual" id="dieVisual2"></div>
+        </div>
+        <button class="bigRollBtn" id="btnRoll" onclick="onRoll()">
+          <img src="assets/dice_button.png" alt="Roll">
+          <span class="stroke">ROLL 2D6</span>
+        </button>
+        <div class="quickSideBtns">
+          <button onclick="openBoardModal('gear')">🛡 Gear</button>
+          <button onclick="openBoardModal('dice')">🎲 Dice</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL -->
+  <div class="overlay hidden" id="overlay"><div class="modal" id="modal"></div></div>
+</div>
+
+<!-- FLOATING TOOLTIP -->
+<div class="itemTooltip" id="itemTooltip"></div>
+
+<script>
+/* ============================ 6 RARITIES & 8 GEAR SLOTS ============================ */
+const SAVE_KEY = "dicebound_linear_v4";
+const MAX_ENERGY = 30;
+const STAGE_COST = 5;
+const BOARD_LEN = 60;      // 0..59 (calibrated for 2d6 avg 7 steps -> ~9-11 rolls/stage)
+const MINIBOSS_NODE = 30;
+const FATE_MAX = 4;
+
+const RARITIES = [
+  { idx:0, name:"Common",   label:"Trắng",     mult:1.0, sellBase:25 },
+  { idx:1, name:"Uncommon", label:"Xanh lá",   mult:1.25, sellBase:55 },
+  { idx:2, name:"Rare",     label:"Xanh dương",mult:1.55, sellBase:110 },
+  { idx:3, name:"Epic",     label:"Tím",       mult:1.95, sellBase:220 },
+  { idx:4, name:"Legend",   label:"Vàng",      mult:2.5,  sellBase:450 },
+  { idx:5, name:"Mythic",   label:"Đỏ",        mult:3.3,  sellBase:900 }
+];
+
+// 2 columns: Col1 (weapon, armor, gloves, ring) | Col2 (shield, necklace, belt, boots)
+const COL1_SLOTS = ["weapon","armor","gloves","ring"];
+const COL2_SLOTS = ["shield","necklace","belt","boots"];
+const GEAR_SLOTS = [...COL1_SLOTS, ...COL2_SLOTS];
+
+const SLOT_META = {
+  weapon:   { label:"Vũ khí",     short:"VK",  base:{atk:26,hp:0,  def:0, crit:0},    names:["Rusty Blade","Iron Sword","Steel Claymore","Runic Saber","Solar Greatsword","Crimson Sunfang"] },
+  armor:    { label:"Áo giáp",    short:"ÁO",  base:{atk:0, hp:150,def:5, crit:0},    names:["Cloth Tunic","Leather Vest","Chainmail","Warden Plate","Golden Aegis","Emberheart Armor"] },
+  gloves:   { label:"Bao tay",    short:"TAY", base:{atk:12,hp:20, def:3, crit:0.02}, names:["Cloth Wraps","Scout Gloves","Iron Gauntlets","Shadow Grips","Titan Fist","Phoenix Claws"] },
+  ring:     { label:"Nhẫn",       short:"NHN", base:{atk:8, hp:0,  def:2, crit:0.03}, names:["Copper Ring","Jade Band","Sapphire Ring","Arcane Loop","Dragon Signet","Bloodmoon Seal"] },
+  shield:   { label:"Khiên",      short:"KHN", base:{atk:0, hp:70, def:12,crit:0},    names:["Wood Buckler","Oak Shield","Kite Shield","Tower Bulwark","Aegis Wall","Immortal Crest"] },
+  necklace: { label:"Dây chuyền", short:"DÂY", base:{atk:6, hp:80, def:2, crit:0.02}, names:["Bone Charm","Moss Pendant","Azure Locket","Amethyst Amulet","Sun Pendant","Heart of Ash"] },
+  belt:     { label:"Đai lưng",   short:"ĐAI", base:{atk:4, hp:90, def:7, crit:0},    names:["Rope Belt","Hide Sash","Iron Girdle","Knight Belt","Champion Sash","Mythic Cincture"] },
+  boots:    { label:"Giày",       short:"GIÀ", base:{atk:5, hp:45, def:6, crit:0.02}, names:["Old Sandals","Trail Boots","Steel Greaves","Wind Striders","Solar Sabatons","Crimson Treads"] }
+};
+
+/* ============================ 16 DICE CATALOG (6 RARITIES) ============================ */
+const DICE_CATALOG = [
+  // Common (0 - Trắng)
+  { id:"wood_die",   name:"Wooden Die",       rIdx:0, icon:"🪙", type:"gold_pct",    base:8,  perLv:3,   desc:(v)=>`+${v}% Gold từ mọi ô & combat` },
+  { id:"iron_die",   name:"Iron Die",         rIdx:0, icon:"⚔️", type:"atk_pct",     base:6,  perLv:2,   desc:(v)=>`+${v}% ATK trong trận chiến` },
+  { id:"stone_die",  name:"Stone Die",        rIdx:0, icon:"🛡️", type:"def_pct",     base:8,  perLv:3,   desc:(v)=>`+${v}% DEF trong trận chiến` },
+  // Uncommon (1 - Xanh lá)
+  { id:"moss_die",   name:"Moss Vitality",    rIdx:1, icon:"🌿", type:"roll_heal",   base:2,  perLv:0.6, desc:(v)=>`Mỗi lần roll hồi ngay ${v}% Max HP` },
+  { id:"hunter_die", name:"Tracker Die",      rIdx:1, icon:"🏹", type:"mob_dmg",     base:10, perLv:3,   desc:(v)=>`+${v}% DMG lên Monster & Elite` },
+  { id:"clover_die", name:"Clover Crit",      rIdx:1, icon:"🍀", type:"crit_add",    base:4,  perLv:1.5, desc:(v)=>`+${v}% Crit Chance trong trận` },
+  // Rare (2 - Xanh dương)
+  { id:"frost_die",  name:"Frostbite Die",    rIdx:2, icon:"❄️", type:"enemy_weaken",base:15, perLv:2,   desc:(v)=>`Giảm ${v}% ATK của kẻ địch trong trận` },
+  { id:"greed_die",  name:"Merchant Die",     rIdx:2, icon:"💰", type:"high_gold",   base:18, perLv:8,   desc:(v)=>`Đổ ra 4–6 nhận ngay +${v} Gold` },
+  { id:"aegis_die",  name:"Sapphire Guard",   rIdx:2, icon:"💎", type:"start_shield",base:6,  perLv:1.5, desc:(v)=>`Đầu trận tạo Khiên ${v}% Max HP` },
+  // Epic (3 - Tím)
+  { id:"ember_die",  name:"Ember Burn",       rIdx:3, icon:"🔥", type:"burn_pct",    base:10, perLv:2.5, desc:(v)=>`Gây Thiêu Đốt ${v}% ATK mỗi hiệp` },
+  { id:"vamp_die",   name:"Bloodmoon Die",    rIdx:3, icon:"🩸", type:"win_heal",    base:5,  perLv:1.2, desc:(v)=>`Hút Máu hồi ${v}% Max HP khi thắng` },
+  { id:"storm_die",  name:"Storm Bolt",       rIdx:3, icon:"⚡", type:"first_true",  base:35, perLv:8,   desc:(v)=>`Đầu trận giáng sét chuẩn ${v}% ATK` },
+  // Legend (4 - Vàng)
+  { id:"dragon_die", name:"Solar Dragon",     rIdx:4, icon:"🐉", type:"ult_boost",   base:35, perLv:6,   desc:(v)=>`+${v} Nộ đầu trận & +${Math.round(v*0.6)}% Ult DMG` },
+  { id:"crown_die",  name:"Golden Crown",     rIdx:4, icon:"👑", type:"boss_loot",   base:25, perLv:5,   desc:(v)=>`+${v}% Boss DMG & +${v}% tỉ lệ Gear hiếm` },
+  // Mythic (5 - Đỏ)
+  { id:"phoenix_die",name:"Crimson Phoenix",  rIdx:5, icon:"🔴", type:"myth_crit",   base:200,perLv:10,  desc:(v)=>`Ra 5–6: đòn đầu CRIT ${v}% & thắng hồi 8% HP` },
+  { id:"chaos_die",  name:"Mythic Fate",      rIdx:5, icon:"🌟", type:"myth_fate",   base:15, perLv:2.5, desc:(v)=>`${v}% Extra Roll miễn phí & +${v}% All Stats` }
+];
+const DICE_BY_ID = Object.fromEntries(DICE_CATALOG.map(d => [d.id, d]));
+
+function dieVal(id, lv){
+  const d = DICE_BY_ID[id];
+  return +(d.base + (lv - 1) * d.perLv).toFixed(1);
+}
+function dieCopiesNeeded(lv){ return lv * 2; } // Lv1->2: 2 copies, Lv2->3: 4, Lv3->4: 6...
+function dieGoldNeeded(lv){ return 50 * lv; }
+
+/* ============================ CHAPTERS & NODES ============================ */
+const CHAPTERS = [
+  { id:1, name:"Ashen Village", art:"chapter1.png", miniBoss:"Bone Captain", boss:"Ashen Warden", bossArt:"enemy_king.png", stages:[1,2,3,4,5],
+    enemies:["Bone Guard","Hollow Wisp","Grave Spider","Cave Bat","Slime Fiend"] },
+  { id:2, name:"Whispering Fen", art:"chapter2.png", miniBoss:"Mire Stalker", boss:"Fen Matriarch", bossArt:"enemy_commander.png", stages:[6,7,8,9,10],
+    enemies:["Bog Spider","Mire Wisp","Fen Skeleton","Swamp Jelly","Night Bat"] },
+  { id:3, name:"Cinder Peaks", art:"chapter3.png", miniBoss:"Pyro Knight", boss:"Cinder Colossus", bossArt:"enemy_king.png", stages:[11,12,13,14,15],
+    enemies:["Ash Commander","Cinder Skeleton","Lava Jelly","Ember Wisp","Pyro Bat"] }
+];
+
+const NODE_META = {
+  start:{ name:"Start", icon:"tile_start.png" },
+  monster:{ name:"Monster", icon:"enemy_skeleton.png" },
+  elite:{ name:"Elite", icon:"enemy_commander.png" },
+  miniboss:{ name:"Mini-Boss", icon:"enemy_commander.png" },
+  resource:{ name:"Gold", icon:"coin.png" },
+  chest:{ name:"Chest", icon:"tile_chest.png" },
+  camp:{ name:"Camp", icon:"tile_campfire.png" },
+  shop:{ name:"Shop", icon:"tile_blackmarket.png" },
+  dice:{ name:"Dice Shrine", icon:"tile_dice.png" },
+  mystery:{ name:"Mystery", icon:"tile_fortune.png" },
+  boss:{ name:"BOSS", icon:"enemy_king.png" }
+};
+
+const ENEMY_ART_MAP = {
+  "Bone Guard":"enemy_skeleton.png", "Fen Skeleton":"enemy_skeleton.png", "Cinder Skeleton":"enemy_skeleton.png",
+  "Hollow Wisp":"enemy_ghost.png", "Mire Wisp":"enemy_ghost.png", "Ember Wisp":"enemy_ghost.png",
+  "Grave Spider":"enemy_spider.png", "Bog Spider":"enemy_spider.png",
+  "Cave Bat":"enemy_bat.png", "Night Bat":"enemy_bat.png", "Pyro Bat":"enemy_bat.png",
+  "Slime Fiend":"enemy_jelly.png", "Swamp Jelly":"enemy_jelly.png", "Lava Jelly":"enemy_jelly.png",
+  "Ash Commander":"enemy_commander.png", "Bone Captain":"enemy_commander.png", "Mire Stalker":"enemy_spider.png", "Pyro Knight":"enemy_commander.png",
+  "Ashen Warden":"enemy_king.png", "Fen Matriarch":"enemy_commander.png", "Cinder Colossus":"enemy_king.png"
+};
+
+const PIP_LAYOUTS = { 1:[4], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8] };
+
+const STAR_MILESTONES = [
+  { req:3,  gold:180, gems:25, gearRarity:-1, label:"3★" },
+  { req:9,  gold:350, gems:50, gearRarity:2,  label:"9★" },
+  { req:15, gold:600, gems:90, gearRarity:3,  label:"15★" }
+];
+
+const DAILY_QUEST_DEFS = [
+  { id:"q_roll",  title:"Đổ 2 Dice 10 lần",           target:10, reward:{ gold:180, gems:25 } },
+  { id:"q_win",   title:"Thắng 4 trận chiến",         target:4,  reward:{ gold:200, gems:30 } },
+  { id:"q_gacha", title:"Quay Gacha (Gear/Dice) 1 lần",target:1, reward:{ gold:150, gems:35 } },
+  { id:"q_clear", title:"Hoàn thành 1 màn (hạ Boss)", target:1,  reward:{ gold:350, gems:60 } }
+];
+
+/* ============================ SVG GRAPHICS (HERO & 8 GEAR SLOTS) ============================ */
+function gearGraphicHTML(slot, cls="itemGraphic"){
+  if(slot === "weapon") return `<img class="${cls}" src="assets/gear_weapon.png" alt="Weapon">`;
+  if(slot === "armor")  return `<img class="${cls}" src="assets/gear_armor.png" alt="Armor">`;
+  if(slot === "ring")   return `<img class="${cls}" src="assets/gear_ring.png" alt="Ring">`;
+  const svgs = {
+    gloves:`<svg class="${cls}" viewBox="0 0 48 48"><path d="M14 22V12a3 3 0 0 1 6 0v7h2V10a3 3 0 0 1 6 0v9h2v-6a3 3 0 0 1 6 0v14c0 8-5 13-12 13h-3c-6 0-10-4-10-10v-5a3 3 0 0 1 3-3z" fill="#ea5d2c" stroke="#231812" stroke-width="3.2" stroke-linejoin="round"/><rect x="13" y="34" width="21" height="7" rx="3" fill="#f7b538" stroke="#231812" stroke-width="3"/></svg>`,
+    shield:`<svg class="${cls}" viewBox="0 0 48 48"><path d="M24 5l15 5v12c0 10-6.5 17-15 21C15.5 39 9 32 9 22V10l15-5z" fill="#3ca4e8" stroke="#231812" stroke-width="3.2" stroke-linejoin="round"/><path d="M24 11l9 3v8c0 6.5-3.8 11-9 14-5.2-3-9-7.5-9-14v-8l9-3z" fill="#f7b538" stroke="#231812" stroke-width="2.4"/></svg>`,
+    necklace:`<svg class="${cls}" viewBox="0 0 48 48"><path d="M12 11c0 11 5.5 17 12 17s12-6 12-17" fill="none" stroke="#f7b538" stroke-width="4" stroke-linecap="round"/><path d="M12 11c0 11 5.5 17 12 17s12-6 12-17" fill="none" stroke="#231812" stroke-width="1.5" stroke-dasharray="3 3"/><polygon points="24,25 32,33 24,42 16,33" fill="#a855f7" stroke="#231812" stroke-width="3" stroke-linejoin="round"/></svg>`,
+    belt:`<svg class="${cls}" viewBox="0 0 48 48"><rect x="4" y="17" width="40" height="14" rx="4" fill="#8a5632" stroke="#231812" stroke-width="3.2"/><rect x="17" y="13" width="14" height="22" rx="3" fill="#f7b538" stroke="#231812" stroke-width="3.2"/><rect x="21" y="18" width="6" height="12" rx="1.5" fill="#5c371f" stroke="#231812" stroke-width="2"/></svg>`,
+    boots:`<svg class="${cls}" viewBox="0 0 48 48"><path d="M15 9h12v17l11 4c3 1 4 3 4 6v4H12V12a3 3 0 0 1 3-3z" fill="#b84228" stroke="#231812" stroke-width="3.2" stroke-linejoin="round"/><rect x="12" y="34" width="30" height="6" rx="2" fill="#475569" stroke="#231812" stroke-width="3"/><rect x="14" y="11" width="14" height="5" rx="2" fill="#f7b538" stroke="#231812" stroke-width="2.5"/></svg>`
+  };
+  return svgs[slot] || `<img class="${cls}" src="assets/gear_helmet.png" alt="">`;
+}
+
+const HERO_SVG = `
+<svg viewBox="0 0 140 165" style="width:118px;height:136px;position:relative;z-index:2;filter:drop-shadow(0 8px 8px rgba(0,0,0,.45))">
+  <!-- Cape -->
+  <path d="M40 76 L22 142 L118 142 L100 76 Z" fill="#c92a2a" stroke="#231812" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Legs & Boots -->
+  <rect x="48" y="118" width="16" height="30" rx="6" fill="#475569" stroke="#231812" stroke-width="3.5"/>
+  <rect x="76" y="118" width="16" height="30" rx="6" fill="#475569" stroke="#231812" stroke-width="3.5"/>
+  <path d="M44 140 h22 v12 h-24 z" fill="#8a5632" stroke="#231812" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M74 140 h24 v12 h-24 z" fill="#8a5632" stroke="#231812" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Torso Armor -->
+  <rect x="42" y="72" width="56" height="52" rx="14" fill="#e2e8f0" stroke="#231812" stroke-width="4"/>
+  <path d="M42 104 h56 v10 h-56 z" fill="#8a5632" stroke="#231812" stroke-width="3"/>
+  <rect x="63" y="102" width="14" height="14" rx="3" fill="#f7b538" stroke="#231812" stroke-width="3"/>
+  <polygon points="70,78 78,90 70,98 62,90" fill="#3ca4e8" stroke="#231812" stroke-width="2.5"/>
+  <!-- Sword on Left -->
+  <path d="M24 34 L34 34 L32 96 L26 96 Z" fill="#cbd5e1" stroke="#231812" stroke-width="3.5"/>
+  <rect x="17" y="92" width="24" height="7" rx="3" fill="#f7b538" stroke="#231812" stroke-width="3"/>
+  <rect x="26" y="99" width="6" height="14" rx="2" fill="#8a5632" stroke="#231812" stroke-width="3"/>
+  <!-- Shield on Right -->
+  <path d="M104 80 l16 5 v14 c0 10 -7 16 -16 20 c-9 -4 -16 -10 -16 -20 V85 l16 -5 z" fill="#3ca4e8" stroke="#231812" stroke-width="3.5"/>
+  <circle cx="104" cy="99" r="6" fill="#f7b538" stroke="#231812" stroke-width="2.5"/>
+  <!-- Head & Knight Helmet -->
+  <circle cx="70" cy="46" r="28" fill="#fde68a" stroke="#231812" stroke-width="4"/>
+  <path d="M41 44 C41 22 99 22 99 44 L96 52 L44 52 Z" fill="#94a3b8" stroke="#231812" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M64 14 Q70 2 76 14 L74 26 L66 26 Z" fill="#ef4444" stroke="#231812" stroke-width="3"/>
+  <!-- Eyes -->
+  <circle cx="60" cy="54" r="3.5" fill="#231812"/>
+  <circle cx="80" cy="54" r="3.5" fill="#231812"/>
+  <path d="M64 62 Q70 66 76 62" fill="none" stroke="#231812" stroke-width="2.8" stroke-linecap="round"/>
+</svg>`;
+
+/* ============================ STATE & PERSISTENCE ============================ */
+let S = null;
+let R = null;
+let activeTab = "home";
+let gachaMode = "gear"; // "gear" | "dice"
+let bagFilter = "all";
+let diceRarityFilter = -1; // -1 = all, 0..5
+let diceEquipTarget = 0;   // 0 or 1 (which dice slot to equip into)
+let selectedGearRef = null; // { loc:"eq", slot } | { loc:"bag", id }
+let busy = false;
+let autoRoll = false;
+let speedMult = 1;
+let skipBattleFlag = false;
+let modalResolve = null;
+let toastTimer = null;
+
+function gearPassiveInfo(slot, rIdx){
+  if(rIdx < 3) return null; // Epic(3), Legend(4), Mythic(5)
+  const tier = rIdx - 3; // 0, 1, 2
+  const map = {
+    weapon:  { type:"burn",   vals:[12,18,26], txt:(v)=>`🔥 Burn: +${v}% ATK dmg lửa/hiệp` },
+    armor:   { type:"thorns", vals:[18,28,40], txt:(v)=>`🛡 Thorns: Phản ${v}% dmg nhận vào` },
+    gloves:  { type:"frenzy", vals:[10,16,24], txt:(v)=>`💥 Frenzy: +${v}% Crit Damage` },
+    ring:    { type:"vamp",   vals:[6,10,15],  txt:(v)=>`🩸 Vampiric: Hồi ${v}% HP khi thắng` },
+    shield:  { type:"aegis",  vals:[10,16,24], txt:(v)=>`✨ Aegis: Giáp ảo ${v}% HP đầu trận` },
+    necklace:{ type:"ultchg", vals:[12,20,30], txt:(v)=>`⚡ Focus: +${v}% tốc độ tích Nộ` },
+    belt:    { type:"regen",  vals:[4,7,11],   txt:(v)=>`💚 Regen: Hồi ${v}% HP khi qua ô Camp` },
+    boots:   { type:"swift",  vals:[8,14,20],  txt:(v)=>`💨 Swift: ${v}% cơ hội né đòn quái` }
+  };
+  const m = map[slot];
+  if(!m) return null;
+  const val = m.vals[tier];
+  return { type:m.type, val, text:m.txt(val) };
+}
+
+function makeGear(slot, rarityIdx){
+  const rIdx = rarityIdx !== undefined ? Math.max(0, Math.min(5, rarityIdx)) : weightedRarity(false);
+  const r = RARITIES[rIdx];
+  const meta = SLOT_META[slot];
+  const b = meta.base;
+  return {
+    id: "g_" + Math.random().toString(36).slice(2, 9),
+    slot,
+    rarityIdx: rIdx,
+    rarity: r.name,
+    name: meta.names[rIdx],
+    level: 1,
+    atk: Math.round(b.atk * r.mult),
+    hp:  Math.round(b.hp  * r.mult),
+    def: Math.round(b.def * r.mult),
+    crit: +(b.crit * r.mult).toFixed(3)
+  };
+}
+
+function gearSellPrice(g){
+  const base = RARITIES[g.rarityIdx]?.sellBase || 25;
+  return Math.round(base * (1 + (g.level - 1) * 0.35));
+}
+
+function weightedRarity(isGem){
+  const r = Math.random();
+  if(isGem){
+    if(r < 0.14) return 0; // Common 14%
+    if(r < 0.38) return 1; // Uncommon 24%
+    if(r < 0.68) return 2; // Rare 30%
+    if(r < 0.88) return 3; // Epic 20%
+    if(r < 0.97) return 4; // Legend 9%
+    return 5;              // Mythic 3%
+  }
+  if(r < 0.40) return 0; // Common 40%
+  if(r < 0.68) return 1; // Uncommon 28%
+  if(r < 0.86) return 2; // Rare 18%
+  if(r < 0.95) return 3; // Epic 9%
+  if(r < 0.99) return 4; // Legend 4%
+  return 5;              // Mythic 1%
+}
+
+function defaultState(){
+  const gear = {};
+  for(const sl of GEAR_SLOTS) gear[sl] = makeGear(sl, 0);
+  // Starter items in Inventory so user sees the grid immediately
+  const starterBag = [
+    makeGear("weapon", 1),
+    makeGear("armor", 2),
+    makeGear("shield", 1),
+    makeGear("gloves", 3),
+    makeGear("boots", 1),
+    makeGear("ring", 2)
+  ];
+  // Starter 3 unlocked Dice (2 equipped + 1 spare)
+  const diceOwned = {
+    wood_die:   { level:1, copies:1 },
+    iron_die:   { level:1, copies:2 }, // ready to test upgrade!
+    moss_die:   { level:1, copies:0 }
+  };
+  return {
+    version: 4,
+    heroLevel: 1,
+    xp: 0,
+    unlockedStage: 1,
+    selectedChapter: 1,
+    selectedStage: 1,
+    stars: {},
+    claimedStarChests: {},
+    quests: { q_roll:0, q_win:0, q_gacha:0, q_clear:0 },
+    claimedQuests: {},
+    energy: MAX_ENERGY,
+    energyAt: Date.now(),
+    dailyEnergyClaimed: false,
+    lastDaily: todayKey(),
+    gold: 400,
+    gems: 160,
+    gearShards: 20,
+    gear,
+    bag: starterBag,
+    diceOwned,
+    equippedDice: ["iron_die", "wood_die"],
+    pityGear: 0,
+    pityDice: 0,
+    sound: true
+  };
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(raw){
+      const p = JSON.parse(raw);
+      if(p && p.version === 4) return Object.assign(defaultState(), p);
+    }
+  }catch(e){}
+  return defaultState();
+}
+function saveState(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
+
+function todayKey(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+
+function ensureDailyReset(){
+  if(!S) return;
+  const t = todayKey();
+  if(S.lastDaily !== t){
+    S.lastDaily = t;
+    S.dailyEnergyClaimed = false;
+    S.quests = { q_roll:0, q_win:0, q_gacha:0, q_clear:0 };
+    S.claimedQuests = {};
+    saveState();
+    showToast("🌅 Daily quests & free energy refreshed!");
+  }
+}
+
+function ensureEnergyRegen(){
+  if(!S) return;
+  const now = Date.now();
+  if(!S.energyAt) S.energyAt = now;
+  if(S.energy >= MAX_ENERGY){ S.energyAt = now; return; }
+  const minutes = Math.floor((now - S.energyAt) / 60000);
+  const gain = Math.floor(minutes / 10); // 1 Energy / 10 phút
+  if(gain > 0){
+    S.energy = Math.min(MAX_ENERGY, S.energy + gain);
+    S.energyAt += gain * 10 * 60000;
+    saveState();
+  }
+}
+
+/* ============================ SOUND & JUICE ============================ */
+let audioCtx = null;
+function beep(freq=440, dur=0.07, type="triangle", vol=0.08){
+  if(!S || !S.sound) return;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + dur);
+  }catch(e){}
+}
+function shakeScreen(){
+  const app = document.getElementById("app");
+  app.classList.remove("shake"); void app.offsetWidth; app.classList.add("shake");
+}
+function flyLoot(icon, targetId, count=4){
+  const target = document.getElementById(targetId);
+  const app = document.getElementById("app");
+  if(!target || !app) return;
+  const tr = target.getBoundingClientRect(), ar = app.getBoundingClientRect();
+  const sx = ar.left + ar.width * 0.5, sy = ar.top + ar.height * 0.45;
+  for(let i=0;i<count;i++){
+    const img = document.createElement("img");
+    img.src = "assets/" + icon; img.className = "flyParticle";
+    const ox = (Math.random()-0.5)*60, oy = (Math.random()-0.5)*40;
+    img.style.left = (sx+ox)+"px"; img.style.top = (sy+oy)+"px";
+    document.body.appendChild(img);
+    requestAnimationFrame(()=>{
+      img.style.transform = `translate(${(tr.left+12)-(sx+ox)}px, ${(tr.top+8)-(sy+oy)}px) scale(0.55)`;
+      img.style.opacity = "0.2";
+    });
+    setTimeout(()=>img.remove(), 650);
+  }
+}
+async function showBossWarning(label){
+  const el = document.getElementById("bossWarn");
+  document.getElementById("bossWarnText").textContent = label;
+  el.classList.add("show"); beep(190, 0.22, "sawtooth", 0.11); shakeScreen();
+  await sleep(820 / speedMult); el.classList.remove("show");
+}
+function incQuest(id, amt=1){ S.quests[id] = (S.quests[id]||0) + amt; }
+
+/* ============================ STATS & DICE EFFECTS ============================ */
+function xpNeeded(lv){ return 40 + (lv - 1) * 25; }
+
+function heroStats(){
+  let atk = 100 + (S.heroLevel - 1) * 2;
+  let hp  = 500 + (S.heroLevel - 1) * 10;
+  let def = 30  + Math.floor((S.heroLevel - 1) * 0.5);
+  let crit = 0.05;
+  const passives = {};
+  for(const sl of GEAR_SLOTS){
+    const g = S.gear[sl]; if(!g) continue;
+    atk += g.atk; hp += g.hp; def += g.def; crit += g.crit;
+    const p = gearPassiveInfo(sl, g.rarityIdx);
+    if(p) passives[p.type] = (passives[p.type]||0) + p.val;
+  }
+  return { atk:Math.round(atk), hp:Math.round(hp), def:Math.round(def), crit:Math.min(0.75, crit), passives };
+}
+function heroPower(){ const s = heroStats(); return Math.round(s.atk*2 + s.hp*0.2 + s.def*3 + s.crit*100); }
+function gearPower(g){ return g ? Math.round(g.atk*2 + g.hp*0.2 + g.def*3 + g.crit*100) : 0; }
+
+function getEquippedDiceEffects(){
+  const fx = {};
+  for(const id of S.equippedDice){
+    const owned = S.diceOwned[id];
+    const def = DICE_BY_ID[id];
+    if(!owned || !def) continue;
+    const v = dieVal(id, owned.level);
+    fx[def.type] = (fx[def.type] || 0) + v;
+  }
+  return fx;
+}
+
+function gainXp(amount){
+  S.xp += amount;
+  let leveled = 0;
+  while(S.heroLevel < 50 && S.xp >= xpNeeded(S.heroLevel)){
+    S.xp -= xpNeeded(S.heroLevel); S.heroLevel++; leveled++;
+  }
+  if(leveled > 0){ beep(680, 0.14, "sine", 0.12); showToast(`⭐ Hero Level Up! Lv.${S.heroLevel}`); }
+}
+
+/* ============================ UI HELPERS & TOOLTIP ============================ */
+function fmt(n){ return Math.floor(n).toLocaleString("en-US"); }
+function renderPipHTML(num){
+  const cells = PIP_LAYOUTS[num] || [];
+  let html = "";
+  for(let i=0;i<9;i++){
+    html += cells.includes(i) ? `<span class="pip${(num===1||num===4)?" red":""}"></span>` : `<span></span>`;
+  }
+  return html;
+}
+function showToast(msg){
+  const el = document.getElementById("toastBox");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>el.classList.remove("show"), 2300);
+}
+
+function showGearTooltip(evt, loc, key){
+  const g = loc === "eq" ? S.gear[key] : S.bag.find(x => x.id === key);
+  if(!g) return;
+  const tt = document.getElementById("itemTooltip");
+  const eq = S.gear[g.slot];
+  const diff = loc === "bag" ? (gearPower(g) - gearPower(eq)) : 0;
+  const diffStr = loc === "bag"
+    ? (diff > 0 ? `<span class="ttDiffUp">▲ +${diff} Power</span>` : diff < 0 ? `<span class="ttDiffDn">▼ ${diff} Power</span>` : `<span>= Bằng đồ đang mặc</span>`)
+    : `<span style="color:#93c5fd">Đang trang bị</span>`;
+  const pass = gearPassiveInfo(g.slot, g.rarityIdx);
+  const stats = [
+    g.atk ? `ATK +${g.atk}` : "",
+    g.hp  ? `HP +${g.hp}` : "",
+    g.def ? `DEF +${g.def}` : "",
+    g.crit? `Crit +${Math.round(g.crit*100)}%` : ""
+  ].filter(Boolean).join(" · ");
+
+  tt.innerHTML = `
+    <div class="ttHead">
+      <span class="ttName rt-${g.rarityIdx}" style="filter:brightness(1.35)">${g.name} +${g.level}</span>
+      <span class="ttRar">${g.rarity}</span>
+    </div>
+    <div class="ttStats">
+      <div>${SLOT_META[g.slot].label} · Power <b>${gearPower(g)}</b></div>
+      <div style="margin-top:2px;color:#fff">${stats}</div>
+      <div style="margin-top:2px">${diffStr}</div>
+    </div>
+    ${pass ? `<div class="ttPass">${pass.text}</div>` : ""}
+    <div class="ttFoot">
+      <span>Giá bán: 💰 ${gearSellPrice(g)}g</span>
+      <span>${loc==="bag"?"Click để chọn":"Click để nâng cấp"}</span>
+    </div>
+  `;
+  tt.classList.add("show");
+  positionTooltip(evt);
+}
+function positionTooltip(evt){
+  const tt = document.getElementById("itemTooltip");
+  if(!tt.classList.contains("show")) return;
+  const w = tt.offsetWidth || 210, h = tt.offsetHeight || 110;
+  let x = evt.clientX + 12, y = evt.clientY - h - 10;
+  if(x + w > window.innerWidth - 8) x = window.innerWidth - w - 8;
+  if(x < 8) x = 8;
+  if(y < 8) y = evt.clientY + 16;
+  tt.style.left = x + "px"; tt.style.top = y + "px";
+}
+function hideGearTooltip(){ document.getElementById("itemTooltip").classList.remove("show"); }
+
+function updateTopBar(){
+  document.getElementById("topEnergy").textContent = `${S.energy}/${MAX_ENERGY}`;
+  document.getElementById("topGold").textContent = fmt(S.gold);
+  document.getElementById("topGem").textContent = fmt(S.gems);
+
+  const hasBetterBag = S.bag.some(g => gearPower(g) > gearPower(S.gear[g.slot]));
+  const canUpDice = Object.entries(S.diceOwned).some(([id,o])=> o.level < 10 && o.copies >= dieCopiesNeeded(o.level) && S.gold >= dieGoldNeeded(o.level));
+  const hasReadyQuest = DAILY_QUEST_DEFS.some(q => !S.claimedQuests[q.id] && (S.quests[q.id]||0) >= q.target);
+
+  document.getElementById("dot-gear").classList.toggle("show", hasBetterBag);
+  document.getElementById("dot-dice").classList.toggle("show", canUpDice);
+  document.getElementById("dot-gacha").classList.toggle("show", S.gold >= 100 || S.gems >= 80);
+  document.getElementById("dot-quest").classList.toggle("show", hasReadyQuest);
+}
+
+function applyChapterTheme(chId){
+  const app = document.getElementById("app");
+  app.classList.remove("ch-1","ch-2","ch-3"); app.classList.add("ch-" + chId);
+}
+
+/* ============================ NAVIGATION & HOME ============================ */
+function switchTab(tab){
+  hideGearTooltip();
+  ensureDailyReset();
+  ensureEnergyRegen();
+  activeTab = tab;
+  document.querySelectorAll(".navBtn").forEach(b=>b.classList.toggle("active", b.dataset.tab === tab));
+  ["home","gear","dice","shop","gacha"].forEach(t=>{
+    document.getElementById("tab-" + t).style.display = (t === tab) ? "flex" : "none";
+  });
+  if(tab === "home") renderHome();
+  else if(tab === "gear") renderGearTab(document.getElementById("tab-gear"));
+  else if(tab === "dice") renderDiceTab(document.getElementById("tab-dice"));
+  else if(tab === "shop") renderShopTab();
+  else if(tab === "gacha") renderGachaTab();
+  updateTopBar();
+}
+
+function changeChapter(delta){
+  const next = Math.max(1, Math.min(CHAPTERS.length, S.selectedChapter + delta));
+  if(next === S.selectedChapter) return;
+  const nextCh = CHAPTERS[next - 1];
+  if(nextCh.stages[0] > S.unlockedStage){
+    beep(220, 0.08);
+    showToast("🔒 Chapter locked — clear the previous chapter first!");
+    return;
+  }
+  S.selectedChapter = next;
+  const ch = CHAPTERS[next - 1];
+  const unlocked = ch.stages.filter(st => st <= S.unlockedStage);
+  S.selectedStage = unlocked.length ? unlocked[unlocked.length - 1] : ch.stages[0];
+  saveState(); renderHome();
+}
+function selectStage(st){ if(st > S.unlockedStage) return; S.selectedStage = st; saveState(); renderHome(); }
+
+function renderHome(){
+  const ch = CHAPTERS[S.selectedChapter - 1];
+  applyChapterTheme(ch.id);
+  document.getElementById("chKicker").textContent = `CHAPTER ${ch.id} · LEVEL ${S.selectedStage}`;
+  document.getElementById("chName").textContent = ch.name;
+  document.getElementById("islandImg").src = "assets/" + ch.art;
+  document.getElementById("btnPrevCh").disabled = S.selectedChapter <= 1;
+  const nextChapter = CHAPTERS[S.selectedChapter];
+  const canGoNext = !!nextChapter && nextChapter.stages[0] <= S.unlockedStage;
+  document.getElementById("btnNextCh").disabled = !canGoNext;
+
+  let chStars = 0;
+  document.getElementById("stagePills").innerHTML = ch.stages.map(st => {
+    const locked = st > S.unlockedStage, active = st === S.selectedStage, sc = S.stars[st] || 0;
+    chStars += sc;
+    return `<button class="stageDot ${active?"active":""} ${locked?"locked":""}" onclick="selectStage(${st})">
+      <span>Lv.${st}</span><span class="miniStars">${locked?"🔒":("★".repeat(sc)+"☆".repeat(3-sc))}</span>
+    </button>`;
+  }).join("");
+
+  document.getElementById("chStarTotal").textContent = `${chStars}/15`;
+  document.getElementById("starChests").innerHTML = STAR_MILESTONES.map((m, idx)=>{
+    const key = `ch${ch.id}_${m.req}`, claimed = !!S.claimedStarChests[key], ready = !claimed && chStars >= m.req;
+    const icon = claimed ? "chest_open.png" : (idx===2 ? "chest_special.png" : "chest.png");
+    return `<button class="starChestBtn ${ready?"ready":""} ${claimed?"claimed":""}" onclick="claimStarChest(${ch.id},${idx})">
+      <img src="assets/${icon}" alt=""><span>${claimed?"✓":m.label}</span>
+    </button>`;
+  }).join("");
+
+  const st = heroStats();
+  document.getElementById("heroLvLbl").textContent = S.heroLevel;
+  document.getElementById("homeHp").textContent = fmt(st.hp);
+  document.getElementById("homeXpBar").style.width = Math.min(100, (S.xp / xpNeeded(S.heroLevel)) * 100) + "%";
+  document.getElementById("homePower").textContent = fmt(heroPower());
+  document.getElementById("homeSubStat").textContent = `ATK ${st.atk} · DEF ${st.def} · Crit ${Math.round(st.crit*100)}%`;
+  updateTopBar();
+}
+
+function claimStarChest(chId, idx){
+  const ch = CHAPTERS[chId - 1], m = STAR_MILESTONES[idx];
+  const chStars = ch.stages.reduce((a, st)=>a + (S.stars[st]||0), 0);
+  const key = `ch${chId}_${m.req}`;
+  if(S.claimedStarChests[key]) return;
+  if(chStars < m.req){
+    openModal(`<div class="modalHead"><h2>🎁 Rương Mốc ${m.label}</h2><div class="mSub">Cần ${m.req}★ ở Chapter ${chId} (Hiện có ${chStars}★)</div></div>
+      <img class="modalArt" src="assets/${idx===2?"chest_special.png":"chest.png"}" alt="">
+      <p>Thưởng: <b>+${m.gold} Gold</b> · <b>+${m.gems} Gem</b>${m.gearRarity>=0?` · <b>1 Gear ${RARITIES[m.gearRarity].name}</b>`:""}</p>`,
+      [{label:"Đóng",cls:"btn-cream",value:1}]);
+    return;
+  }
+  S.claimedStarChests[key] = true; S.gold += m.gold; S.gems += m.gems;
+  let gearDrop = null;
+  if(m.gearRarity >= 0){
+    const slot = GEAR_SLOTS[Math.floor(Math.random()*GEAR_SLOTS.length)];
+    gearDrop = makeGear(slot, m.gearRarity);
+    S.bag.unshift(gearDrop);
+  }
+  saveState(); beep(740, 0.14); flyLoot("coin.png","pillGold",4); flyLoot("gem.png","pillGem",3);
+  openModal(`<div class="modalHead"><h2>🎁 Mở Rương ${m.label}!</h2><div class="mSub">Chapter ${chId} Milestone</div></div>
+    <img class="modalArt" src="assets/chest_special_open.png" alt="">
+    <div class="rewardRow"><div class="rewardChip">Gold<b>+${m.gold}</b></div><div class="rewardChip">Gem<b>+${m.gems}</b></div><div class="rewardChip">Gear<b>${gearDrop?gearDrop.rarity:"—"}</b></div></div>`,
+    [{label:"Tuyệt vời!",cls:"btn-gold",value:1}]).then(()=>renderHome());
+}
+
+/* ============================ 8-SLOT GEAR PAPERDOLL + INVENTORY + SELL ============================ */
+function gearUpgradeCost(g){ return { shards: 4 * g.level, gold: 45 * g.level }; }
+
+function renderGearTab(container, isModal=false){
+  const st = heroStats();
+
+  const renderEqSlot = (sl) => {
+    const g = S.gear[sl];
+    const isSel = selectedGearRef && selectedGearRef.loc === "eq" && selectedGearRef.slot === sl;
+    if(!g){
+      return `<div class="eqSlot ${isSel?"selected":""}" onclick="selectGearItem('eq','${sl}',${isModal})">
+        <span class="slotTag">${SLOT_META[sl].short}</span>
+        <div class="slotEmptyIcon">${gearGraphicHTML(sl,"itemGraphic")}</div>
+      </div>`;
+    }
+    return `<div class="eqSlot rar-${g.rarityIdx} ${isSel?"selected":""}"
+      onmouseenter="showGearTooltip(event,'eq','${sl}')" onmousemove="positionTooltip(event)" onmouseleave="hideGearTooltip()"
+      onclick="selectGearItem('eq','${sl}',${isModal})">
+      <span class="slotTag">${SLOT_META[sl].short}</span>
+      ${gearGraphicHTML(sl)}
+      <span class="lvTag">+${g.level}</span>
+    </div>`;
+  };
+
+  // Filtered Inventory
+  const filtered = S.bag
+    .filter(g => bagFilter === "all" || g.slot === bagFilter)
+    .sort((a,b) => gearPower(b) - gearPower(a));
+
+  const totalCells = Math.max(20, Math.ceil(filtered.length / 5) * 5);
+  let cellsHTML = "";
+  for(let i = 0; i < totalCells; i++){
+    const g = filtered[i];
+    if(!g){
+      cellsHTML += `<div class="invCell"></div>`;
+    } else {
+      const isSel = selectedGearRef && selectedGearRef.loc === "bag" && selectedGearRef.id === g.id;
+      const isBetter = gearPower(g) > gearPower(S.gear[g.slot]);
+      cellsHTML += `<div class="invCell filled rar-${g.rarityIdx} ${isSel?"selected":""}"
+        onmouseenter="showGearTooltip(event,'bag','${g.id}')" onmousemove="positionTooltip(event)" onmouseleave="hideGearTooltip()"
+        onclick="selectGearItem('bag','${g.id}',${isModal})">
+        ${isBetter ? `<span class="upArrow">▲</span>` : ""}
+        ${gearGraphicHTML(g.slot)}
+        <span class="lvTag">+${g.level}</span>
+      </div>`;
+    }
+  }
+
+  // Sidebar categories
+  const cats = [{id:"all", lbl:`Tất cả (${S.bag.length})`}, ...GEAR_SLOTS.map(sl=>({id:sl, lbl:SLOT_META[sl].label}))];
+  const sidebarHTML = cats.map(c => `<button class="catBtn ${bagFilter===c.id?"active":""}" onclick="setBagFilter('${c.id}',${isModal})">${c.lbl}</button>`).join("");
+
+  // Selected item action bar
+  let actionBarHTML = "";
+  if(selectedGearRef){
+    const g = selectedGearRef.loc === "eq" ? S.gear[selectedGearRef.slot] : S.bag.find(x => x.id === selectedGearRef.id);
+    if(g){
+      const pass = gearPassiveInfo(g.slot, g.rarityIdx);
+      const statStr = [g.atk?`ATK+${g.atk}`:"", g.hp?`HP+${g.hp}`:"", g.def?`DEF+${g.def}`:"", g.crit?`Crit+${Math.round(g.crit*100)}%`:""].filter(Boolean).join(" · ");
+      if(selectedGearRef.loc === "eq"){
+        const c = gearUpgradeCost(g);
+        const canUp = g.level < 20 && S.gearShards >= c.shards && S.gold >= c.gold;
+        actionBarHTML = `<div class="selActionBar">
+          <div class="selMeta">
+            <div class="sName rt-${g.rarityIdx}">${g.name} +${g.level} (${g.rarity})</div>
+            <div class="sStat">${statStr}${pass?` · ${pass.text}`:""}</div>
+          </div>
+          <div class="selBtns">
+            <button class="btn btn-green btn-xs" ${canUp?"":"disabled"} onclick="upgradeGear('${g.slot}',${isModal})">${g.level>=20?"MAX":`⬆ ${c.shards}🔹 ${c.gold}g`}</button>
+          </div>
+        </div>`;
+      } else {
+        const sellVal = gearSellPrice(g);
+        actionBarHTML = `<div class="selActionBar">
+          <div class="selMeta">
+            <div class="sName rt-${g.rarityIdx}">${g.name} +${g.level} (${g.rarity})</div>
+            <div class="sStat">${statStr}${pass?` · ${pass.text}`:""}</div>
+          </div>
+          <div class="selBtns">
+            <button class="btn btn-gold btn-xs" onclick="equipFromBag('${g.id}',${isModal})">✅ Mặc</button>
+            <button class="btn btn-orange btn-xs" onclick="sellBagItem('${g.id}',${isModal})">💰 +${sellVal}g</button>
+          </div>
+        </div>`;
+      }
+    }
+  }
+
+  container.innerHTML = `
+    <div class="paperdollStage">
+      <div class="pdGrid">
+        <div class="pdCol">${COL1_SLOTS.map(renderEqSlot).join("")}</div>
+        <div class="pdCenter">
+          <div class="heroAvatarBox">
+            <div class="heroPedestal"></div>
+            ${HERO_SVG}
+          </div>
+          <div class="heroStatsBar">
+            <div class="heroPwrLine">⚔ Power ${fmt(heroPower())}</div>
+            <div class="heroSubLine">ATK ${st.atk} · HP ${st.hp} · DEF ${st.def} · Crit ${Math.round(st.crit*100)}%</div>
+          </div>
+        </div>
+        <div class="pdCol">${COL2_SLOTS.map(renderEqSlot).join("")}</div>
+      </div>
+    </div>
+
+    <div class="invPanel">
+      <div class="invHeader">
+        <span class="invTitle">🎒 Hòm Đồ (${S.bag.length}/80) · 🔹${S.gearShards}</span>
+        <div style="display:flex;gap:4px">
+          <button class="btn btn-gold btn-xs" ${S.bag.length?"":"disabled"} onclick="bestEquipAll(${isModal})">Best Equip</button>
+          <button class="btn btn-orange btn-xs" ${S.bag.length?"":"disabled"} onclick="sellWeakerItems(${isModal})">💰 Bán yếu</button>
+        </div>
+      </div>
+      <div class="invBody">
+        <div class="invSidebar">${sidebarHTML}</div>
+        <div class="invGrid">${cellsHTML}</div>
+      </div>
+      ${actionBarHTML}
+    </div>
+  `;
+}
+
+function selectGearItem(loc, key, isModal){
+  selectedGearRef = loc === "eq" ? { loc:"eq", slot:key } : { loc:"bag", id:key };
+  if(isModal) openBoardModal("gear");
+  else renderGearTab(document.getElementById("tab-gear"));
+}
+function setBagFilter(f, isModal){
+  bagFilter = f;
+  if(isModal) openBoardModal("gear");
+  else renderGearTab(document.getElementById("tab-gear"));
+}
+function upgradeGear(slot, isModal){
+  const g = S.gear[slot]; if(!g || g.level >= 20) return;
+  const c = gearUpgradeCost(g);
+  if(S.gearShards < c.shards || S.gold < c.gold) return;
+  S.gearShards -= c.shards; S.gold -= c.gold; g.level++;
+  g.atk = Math.round(g.atk*1.09); g.hp = Math.round(g.hp*1.09); g.def = Math.round(g.def*1.09); g.crit = +(g.crit*1.05).toFixed(3);
+  beep(580, 0.08); saveState(); updateTopBar();
+  if(R) updateBoardHud();
+  if(isModal) openBoardModal("gear"); else renderGearTab(document.getElementById("tab-gear"));
+}
+function equipFromBag(id, isModal){
+  const idx = S.bag.findIndex(x => x.id === id); if(idx < 0) return;
+  const item = S.bag.splice(idx, 1)[0];
+  const old = S.gear[item.slot];
+  S.gear[item.slot] = item;
+  if(old) S.bag.unshift(old);
+  selectedGearRef = { loc:"eq", slot:item.slot };
+  hideGearTooltip(); beep(540, 0.08); saveState(); updateTopBar();
+  if(R) updateBoardHud();
+  if(isModal) openBoardModal("gear"); else renderGearTab(document.getElementById("tab-gear"));
+}
+function sellBagItem(id, isModal){
+  const idx = S.bag.findIndex(x => x.id === id); if(idx < 0) return;
+  const item = S.bag.splice(idx, 1)[0];
+  const gold = gearSellPrice(item);
+  S.gold += gold;
+  selectedGearRef = null;
+  hideGearTooltip(); beep(660, 0.08); flyLoot("coin.png","pillGold",3);
+  saveState(); updateTopBar();
+  showToast(`💰 Đã bán ${item.name} nhận +${gold} Gold!`);
+  if(isModal) openBoardModal("gear"); else renderGearTab(document.getElementById("tab-gear"));
+}
+function bestEquipAll(isModal){
+  let changed = false;
+  for(const sl of GEAR_SLOTS){
+    let bestIdx = -1, bestPwr = gearPower(S.gear[sl]);
+    S.bag.forEach((g, idx)=>{ if(g.slot === sl && gearPower(g) > bestPwr){ bestPwr = gearPower(g); bestIdx = idx; } });
+    if(bestIdx >= 0){
+      const item = S.bag.splice(bestIdx, 1)[0], old = S.gear[sl];
+      S.gear[sl] = item; if(old) S.bag.push(old); changed = true;
+    }
+  }
+  if(changed){ beep(660, 0.1); saveState(); updateTopBar(); }
+  if(R) updateBoardHud();
+  if(isModal) openBoardModal("gear"); else renderGearTab(document.getElementById("tab-gear"));
+}
+function sellWeakerItems(isModal){
+  let totalGold = 0, count = 0;
+  for(let i = S.bag.length - 1; i >= 0; i--){
+    const item = S.bag[i];
+    if(gearPower(item) <= gearPower(S.gear[item.slot])){
+      S.bag.splice(i, 1); totalGold += gearSellPrice(item); count++;
+    }
+  }
+  if(count > 0){
+    S.gold += totalGold; selectedGearRef = null;
+    beep(700, 0.1); flyLoot("coin.png","pillGold",4); saveState(); updateTopBar();
+    showToast(`💰 Đã bán ${count} món đồ yếu nhận +${fmt(totalGold)} Gold!`);
+  }
+  if(isModal) openBoardModal("gear"); else renderGearTab(document.getElementById("tab-gear"));
+}
+
+/* ============================ DICE TAB (2 EQUIP SLOTS + 16 DICE + LEVEL UP) ============================ */
+function renderDiceTab(container, isModal=false){
+  const slotCards = [0, 1].map(idx => {
+    const id = S.equippedDice[idx];
+    const def = DICE_BY_ID[id];
+    const own = S.diceOwned[id] || { level:1, copies:0 };
+    const val = dieVal(id, own.level);
+    return `<div class="diceEquipSlot ${diceEquipTarget===idx?"activeTarget":""}" onclick="setDiceEquipTarget(${idx},${isModal})">
+      <div class="dSlotBadge"><span>DICE SLOT ${idx+1}</span><span class="rt-${def.rIdx}">${RARITIES[def.rIdx].name}</span></div>
+      <div class="dSlotTop">
+        <div class="dieIconChip rar-${def.rIdx}">${def.icon}</div>
+        <div>
+          <div style="font-size:12px;font-weight:900">${def.name}</div>
+          <div style="font-size:10px;font-weight:800;color:var(--wood)">Lv.${own.level}/10</div>
+        </div>
+      </div>
+      <div class="dSlotDesc">${def.desc(val)}</div>
+    </div>`;
+  }).join("");
+
+  const filters = [{v:-1, l:`Tất cả (${Object.keys(S.diceOwned).length}/16)`}, ...RARITIES.map(r=>({v:r.idx, l:r.name}))];
+  const filterHTML = filters.map(f => `<button class="filterBtn ${diceRarityFilter===f.v?"active":""}" onclick="setDiceFilter(${f.v},${isModal})">${f.l}</button>`).join("");
+
+  const cardsHTML = DICE_CATALOG
+    .filter(d => diceRarityFilter === -1 || d.rIdx === diceRarityFilter)
+    .map(d => {
+      const own = S.diceOwned[d.id];
+      const eqSlot = S.equippedDice.indexOf(d.id); // 0, 1, or -1
+      const lv = own ? own.level : 1;
+      const copies = own ? own.copies : 0;
+      const need = dieCopiesNeeded(lv);
+      const gCost = dieGoldNeeded(lv);
+      const val = dieVal(d.id, lv);
+      const canUp = own && lv < 10 && copies >= need && S.gold >= gCost;
+
+      return `<div class="dieCard ${own?"":"locked"}">
+        ${eqSlot>=0 ? `<span class="eqPillTag">SLOT ${eqSlot+1}</span>` : ""}
+        <div class="dieCardTop">
+          <div class="dieIconChip rar-${d.rIdx}">${d.icon}</div>
+          <div style="min-width:0;flex:1">
+            <div class="dieCardName rt-${d.rIdx}">${d.name}</div>
+            <div class="dieCardSub">${own?`Lv.${lv}/10 · ${RARITIES[d.rIdx].name}`:`🔒 ${RARITIES[d.rIdx].name}`}</div>
+          </div>
+        </div>
+        <div class="dieCardDesc">${d.desc(val)}</div>
+        ${own ? `
+          <div class="copyBarWrap">
+            <div class="copyTrack"><i style="width:${Math.min(100,(copies/need)*100)}%"></i></div>
+            <span>${lv>=10?"MAX":`${copies}/${need}`}</span>
+          </div>
+          <div style="display:flex;gap:4px">
+            <button class="btn ${eqSlot>=0?"btn-cream":"btn-blue"} btn-xs" style="flex:1" ${eqSlot>=0?"disabled":""} onclick="equipDice('${d.id}',${isModal})">
+              ${eqSlot>=0?`Đang lắp`:`Lắp #${diceEquipTarget+1}`}
+            </button>
+            <button class="btn btn-green btn-xs" ${canUp?"":"disabled"} onclick="upgradeDice('${d.id}',${isModal})">
+              ${lv>=10?"MAX":`⬆ ${gCost}g`}
+            </button>
+          </div>
+        ` : `<div style="font-size:9.5px;font-weight:800;text-align:center;color:var(--wood)">Mở qua 🎁 Dice Gacha</div>`}
+      </div>`;
+    }).join("");
+
+  container.innerHTML = `
+    <div class="panelBox">
+      <div class="panelHead">
+        <h2>🎲 2 Dice Mang Vào Trận</h2>
+        <span class="subTag">Chọn Slot 1 hoặc 2 để thay</span>
+      </div>
+      <div class="diceSlotsRow">${slotCards}</div>
+    </div>
+
+    <div class="panelBox">
+      <div class="panelHead">
+        <h2>Bộ Sưu Tập Dice (16 Loại · 6 Rarity)</h2>
+      </div>
+      <div class="filterRow">${filterHTML}</div>
+      <div class="diceCatalog">${cardsHTML}</div>
+    </div>
+  `;
+}
+
+function setDiceEquipTarget(idx, isModal){
+  diceEquipTarget = idx;
+  if(isModal) openBoardModal("dice"); else renderDiceTab(document.getElementById("tab-dice"));
+}
+function setDiceFilter(r, isModal){
+  diceRarityFilter = r;
+  if(isModal) openBoardModal("dice"); else renderDiceTab(document.getElementById("tab-dice"));
+}
+function equipDice(id, isModal){
+  if(!S.diceOwned[id] || S.equippedDice.includes(id)) return;
+  S.equippedDice[diceEquipTarget] = id;
+  beep(560, 0.08); saveState();
+  if(R) renderActiveDiceBar();
+  if(isModal) openBoardModal("dice"); else renderDiceTab(document.getElementById("tab-dice"));
+}
+function upgradeDice(id, isModal){
+  const own = S.diceOwned[id];
+  if(!own || own.level >= 10) return;
+  const need = dieCopiesNeeded(own.level), gCost = dieGoldNeeded(own.level);
+  if(own.copies < need || S.gold < gCost) return;
+  own.copies -= need; S.gold -= gCost; own.level++;
+  beep(680, 0.1); saveState(); updateTopBar();
+  if(R) renderActiveDiceBar();
+  if(isModal) openBoardModal("dice"); else renderDiceTab(document.getElementById("tab-dice"));
+}
+
+/* ============================ GACHA TAB (GEAR GACHA + DICE GACHA) ============================ */
+function renderGachaTab(){
+  const isDice = gachaMode === "dice";
+  const pity = isDice ? S.pityDice : S.pityGear;
+  document.getElementById("tab-gacha").innerHTML = `
+    <div class="panelBox">
+      <div class="bannerSwitch">
+        <button class="btn ${!isDice?"btn-gold":"btn-cream"} btn-sm" onclick="gachaMode='gear';renderGachaTab()">🛡 Gear Gacha</button>
+        <button class="btn ${isDice?"btn-purple":"btn-cream"} btn-sm" onclick="gachaMode='dice';renderGachaTab()">🎲 Dice Gacha</button>
+      </div>
+      <div class="panelHead">
+        <h2>${isDice?"🎲 Gacha Xúc Xắc (16 Loại)":"🎁 Gacha Trang Bị (8 Loại)"}</h2>
+        <span class="subTag">Pity ${pity}/10 Epic+</span>
+      </div>
+      <div class="gachaHero">
+        <img class="chestArt" id="gachaChestImg" src="assets/${isDice?"tile_dice.png":"chest_special.png"}" alt="Gacha">
+        <div class="pityBarWrap">
+          <div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:900;margin-bottom:3px">
+            <span>Epic+ Pity (6 Rarity: Trắng → Đỏ)</span><span>${pity} / 10</span>
+          </div>
+          <div class="pityTrack"><i style="width:${(pity/10)*100}%"></i></div>
+        </div>
+        <div style="font-size:10.5px;font-weight:700;color:var(--ink-soft);text-align:center">
+          ${isDice
+            ? "Dice trùng cộng bản sao (+1 copy) để nâng cấp sức mạnh Dice!"
+            : "Mọi trang bị rơi vào <b>Hòm Đồ</b> — tự do lắp hoặc bán lấy Gold!"}
+        </div>
+      </div>
+      <div class="gachaBtns">
+        <button class="btn btn-gold" ${S.gold>=100?"":"disabled"} onclick="doGacha('gold1')">1x · 100g</button>
+        <button class="btn btn-orange" ${S.gold>=900?"":"disabled"} onclick="doGacha('gold10')">10x · 900g</button>
+        <button class="btn btn-blue" ${S.gems>=80?"":"disabled"} onclick="doGacha('gem1')">1x · 80 💎</button>
+        <button class="btn btn-purple" ${S.gems>=720?"":"disabled"} onclick="doGacha('gem10')">10x · 720 💎</button>
+      </div>
+    </div>
+  `;
+}
+
+async function doGacha(mode){
+  if(busy) return;
+  let count = 1, isGem = false;
+  if(mode === "gold1"){ if(S.gold < 100) return; S.gold -= 100; }
+  else if(mode === "gold10"){ if(S.gold < 900) return; S.gold -= 900; count = 10; }
+  else if(mode === "gem1"){ if(S.gems < 80) return; S.gems -= 80; isGem = true; }
+  else if(mode === "gem10"){ if(S.gems < 720) return; S.gems -= 720; count = 10; isGem = true; }
+  else return;
+
+  busy = true;
+  incQuest("q_gacha", 1);
+  const img = document.getElementById("gachaChestImg");
+  if(img){
+    img.classList.add("shake"); beep(480, 0.08); await sleep(320);
+    if(gachaMode === "gear") img.src = "assets/chest_special_open.png";
+    beep(740, 0.14, "sine", 0.12); shakeScreen(); await sleep(200);
+  }
+
+  let gridHTML = "";
+  if(gachaMode === "dice"){
+    const results = [];
+    for(let i=0;i<count;i++){
+      S.pityDice++;
+      let rIdx = weightedRarity(isGem);
+      if(S.pityDice >= 10){ rIdx = Math.max(3, rIdx); S.pityDice = 0; }
+      else if(rIdx >= 3){ S.pityDice = 0; }
+      const pool = DICE_CATALOG.filter(d => d.rIdx === rIdx);
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+      let isNew = false;
+      if(!S.diceOwned[picked.id]){ S.diceOwned[picked.id] = { level:1, copies:0 }; isNew = true; }
+      else { S.diceOwned[picked.id].copies++; }
+      results.push({ die:picked, isNew });
+    }
+    gridHTML = results.map(r => `
+      <div class="dieCard" style="padding:6px">
+        <div class="dieCardTop">
+          <div class="dieIconChip rar-${r.die.rIdx}">${r.die.icon}</div>
+          <div>
+            <div class="dieCardName rt-${r.die.rIdx}">${r.die.name}</div>
+            <div class="dieCardSub">${RARITIES[r.die.rIdx].name} · ${r.isNew?"✨ MỚI!":"+1 Bản sao"}</div>
+          </div>
+        </div>
+      </div>`).join("");
+  } else {
+    const results = [];
+    for(let i=0;i<count;i++){
+      S.pityGear++;
+      let rIdx = weightedRarity(isGem);
+      if(S.pityGear >= 10){ rIdx = Math.max(3, rIdx); S.pityGear = 0; }
+      else if(rIdx >= 3){ S.pityGear = 0; }
+      const slot = GEAR_SLOTS[Math.floor(Math.random() * GEAR_SLOTS.length)];
+      const g = makeGear(slot, rIdx);
+      S.bag.unshift(g);
+      results.push(g);
+    }
+    gridHTML = results.map(g => `
+      <div class="dieCard" style="padding:6px">
+        <div class="dieCardTop">
+          <div class="dieIconChip rar-${g.rarityIdx}">${gearGraphicHTML(g.slot)}</div>
+          <div style="min-width:0">
+            <div class="dieCardName rt-${g.rarityIdx}">${g.name}</div>
+            <div class="dieCardSub">${g.rarity} · Pwr ${gearPower(g)}</div>
+          </div>
+        </div>
+      </div>`).join("");
+  }
+
+  saveState(); updateTopBar(); busy = false;
+  await openModal(`
+    <div class="modalHead"><h2>${gachaMode==="dice"?"🎲 Kết Quả Gacha Dice":"🎁 Kết Quả Gacha Gear"}</h2><div class="mSub">${count}x Pull</div></div>
+    <div class="resGrid">${gridHTML}</div>
+  `, [{ label:"Tuyệt vời!", cls:"btn-gold", value:1 }]);
+  renderGachaTab();
+}
+
+/* ============================ SHOP, QUESTS, ENERGY, SETTINGS ============================ */
+function renderShopTab(){
+  document.getElementById("tab-shop").innerHTML = `
+    <div class="panelBox">
+      <div class="panelHead"><h2>🛒 Merchant Shop</h2><span class="subTag">Daily Deals</span></div>
+      <div class="shopList">
+        <div class="shopItem"><img src="assets/energy.png" alt=""><div class="sInfo"><div class="sTitle">Daily Free Energy</div><div class="sDesc">+15 Energy miễn phí</div></div>
+          <button class="btn btn-green btn-sm" ${S.dailyEnergyClaimed?"disabled":""} onclick="buyShop('dailyEnergy')">${S.dailyEnergyClaimed?"Claimed":"FREE"}</button></div>
+        <div class="shopItem"><img src="assets/gear_armor.png" alt=""><div class="sInfo"><div class="sTitle">Gear Shard Pack</div><div class="sDesc">+20 Gear Shards để nâng cấp trang bị</div></div>
+          <button class="btn btn-gold btn-sm" ${S.gold>=120?"":"disabled"} onclick="buyShop('gearPack')">120g</button></div>
+        <div class="shopItem"><img src="assets/coin.png" alt=""><div class="sInfo"><div class="sTitle">Gold Pouch</div><div class="sDesc">+600 Gold từ thương nhân</div></div>
+          <button class="btn btn-blue btn-sm" ${S.gems>=30?"":"disabled"} onclick="buyShop('goldPack')">30 💎</button></div>
+      </div>
+    </div>`;
+}
+function buyShop(id){
+  if(id==="dailyEnergy" && !S.dailyEnergyClaimed){ S.dailyEnergyClaimed=true; S.energy=Math.min(MAX_ENERGY,S.energy+15); }
+  else if(id==="gearPack" && S.gold>=120){ S.gold-=120; S.gearShards+=20; }
+  else if(id==="goldPack" && S.gems>=30){ S.gems-=30; S.gold+=600; }
+  else return;
+  beep(560,0.08); saveState(); updateTopBar(); renderShopTab();
+}
+
+function openQuestsModal(){
+  const list = DAILY_QUEST_DEFS.map(q => {
+    const cur = Math.min(q.target, S.quests[q.id]||0), done = cur>=q.target, cl = !!S.claimedQuests[q.id];
+    return `<div class="questItem"><div class="qInfo"><div class="qTitle">${q.title}</div><div class="qProg">${cur}/${q.target} · +${q.reward.gold}g · +${q.reward.gems}💎</div></div>
+      <button class="btn ${cl?"btn-cream":done?"btn-green":"btn-cream"} btn-xs" ${(!done||cl)?"disabled":""} onclick="claimQuest('${q.id}')">${cl?"✓":done?"Claim":"..."}</button></div>`;
+  }).join("");
+  openModal(`<div class="modalHead"><h2>📜 Daily Quests</h2><div class="mSub">Nhận Gold & Gem</div></div>${list}`, [{label:"Đóng",cls:"btn-gold",value:1}]);
+}
+function claimQuest(id){
+  const q = DAILY_QUEST_DEFS.find(x=>x.id===id);
+  if(!q || S.claimedQuests[id] || (S.quests[id]||0)<q.target) return;
+  S.claimedQuests[id]=true; S.gold+=q.reward.gold; S.gems+=q.reward.gems;
+  beep(700,0.12); flyLoot("gem.png","pillGem",4); saveState(); updateTopBar(); openQuestsModal();
+}
+function openEnergyModal(){
+  openModal(`<div class="modalHead"><h2>⚡ Energy</h2><div class="mSub">${S.energy}/${MAX_ENERGY} · 5 Energy/màn</div></div><img class="modalArt" src="assets/energy.png" alt="">`, [
+    {label:S.dailyEnergyClaimed?"Daily Free — Claimed":"🎁 Daily Free (+15 ⚡)",cls:"btn-green",value:"free",disabled:S.dailyEnergyClaimed},
+    {label:"🎬 Watch Ad Sim (+15 ⚡)",cls:"btn-blue",value:"ad"},
+    {label:"💎 Refill (+15 ⚡ · 20 Gem)",cls:"btn-gold",value:"gem",disabled:S.gems<20},
+    {label:"Đóng",cls:"btn-cream",value:"close"}
+  ]).then(v=>{
+    if(v==="free"&&!S.dailyEnergyClaimed){S.dailyEnergyClaimed=true;S.energy=Math.min(MAX_ENERGY,S.energy+15);}
+    else if(v==="ad") S.energy=Math.min(MAX_ENERGY,S.energy+15);
+    else if(v==="gem"&&S.gems>=20){S.gems-=20;S.energy=Math.min(MAX_ENERGY,S.energy+15);}
+    saveState(); updateTopBar();
+  });
+}
+function openSettings(){
+  openModal(`<div class="modalHead"><h2>⚙️ Settings</h2><div class="mSub">DICEBOUND v4 (8-Slot Gear & 2-Dice)</div></div>`, [
+    {label:S.sound?"🔊 Sound: ON":"🔇 Sound: OFF",cls:"btn-blue",value:"sound"},
+    {label:"🎁 Dev Boost (+1000g, +200💎, +30 Shards)",cls:"btn-gold",value:"boost"},
+    {label:"🗑 Reset Save Data",cls:"btn-red",value:"reset"},
+    {label:"Đóng",cls:"btn-cream",value:"close"}
+  ]).then(v=>{
+    if(v==="sound"){S.sound=!S.sound;saveState();}
+    else if(v==="boost"){S.gold+=1000;S.gems+=200;S.gearShards+=30;S.energy=MAX_ENERGY;saveState();updateTopBar();switchTab(activeTab);}
+    else if(v==="reset"){localStorage.removeItem(SAVE_KEY);S=defaultState();saveState();switchTab("home");}
+  });
+}
+
+/* ============================ BOARD (60 NODES UPWARD FOR 2D6) ============================ */
+function generateBoard(){
+  const nodes = new Array(BOARD_LEN);
+  nodes[0] = "start"; nodes[MINIBOSS_NODE] = "miniboss"; nodes[BOARD_LEN - 1] = "boss";
+  let mStreak = 0;
+  for(let i = 1; i < BOARD_LEN - 1; i++){
+    if(i === MINIBOSS_NODE){ mStreak = 0; continue; }
+    const r = Math.random();
+    let t = r<.52?"monster":r<.61?"elite":r<.74?"resource":r<.81?"chest":r<.85?"shop":r<.90?"camp":r<.94?"dice":"mystery";
+    if(t==="monster" && mStreak>=2) t="resource";
+    mStreak = t==="monster" ? mStreak+1 : 0;
+    nodes[i] = t;
+  }
+  if(!nodes.slice(50,58).includes("camp")) nodes[55]="camp";
+  [[1,14],[15,28],[32,45],[46,57]].forEach(([a,b])=>{
+    if(!nodes.slice(a,b+1).includes("chest")){ const p=Math.floor((a+b)/2); if(nodes[p]!=="camp"&&p!==MINIBOSS_NODE) nodes[p]="chest"; }
+  });
+  return nodes;
+}
+
+function nodeCoords(i){
+  const stepY = 74, topPad = 64, centerX = 205, amp = 108;
+  return { x: centerX + Math.sin(i * 0.68) * amp, y: topPad + (BOARD_LEN - 1 - i) * stepY };
+}
+
+function buildBoardDOM(){
+  const canvas = document.getElementById("boardCanvas");
+  const totalH = 120 + BOARD_LEN * 74;
+  canvas.style.height = totalH + "px";
+  let d = "";
+  for(let i=0;i<BOARD_LEN;i++){ const p = nodeCoords(i); d += (i===0?`M ${p.x} ${p.y}`:` L ${p.x} ${p.y}`); }
+  const svg = document.getElementById("pathSvg");
+  svg.setAttribute("viewBox", `0 0 410 ${totalH}`);
+  svg.innerHTML = `<path d="${d}" fill="none" stroke="#231812" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity="0.32"/>
+    <path d="${d}" fill="none" stroke="#f7e7c2" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 10" opacity="0.85"/>`;
+
+  const ch = CHAPTERS[R.chapterId - 1];
+  document.getElementById("nodesLayer").innerHTML = R.board.map((type, i)=>{
+    const p = nodeCoords(i), meta = NODE_META[type];
+    let icon = meta.icon;
+    if(type==="monster") icon = ENEMY_ART_MAP[ch.enemies[i % ch.enemies.length]] || "enemy_skeleton.png";
+    else if(type==="miniboss") icon = ENEMY_ART_MAP[ch.miniBoss] || "enemy_commander.png";
+    else if(type==="boss") icon = ch.bossArt;
+    const tag = type==="boss"?"👑 BOSS":type==="miniboss"?"💀 MINI-BOSS":`${i} · ${meta.name}`;
+    return `<div class="bNode t-${type}" id="bnode-${i}" style="left:${(p.x/410)*100}%;top:${p.y}px">
+      <img class="tileBase" src="assets/tile_white.png" alt="">
+      <img class="tileIcon" src="assets/${icon}" alt="">
+      <span class="tileTag">${tag}</span>
+    </div>`;
+  }).join("");
+  updateBoardVisuals(true);
+}
+
+function updateBoardVisuals(instant=false){
+  for(let i=0;i<BOARD_LEN;i++){
+    const el = document.getElementById("bnode-"+i); if(!el) continue;
+    const isCur = i===R.node, isVis = R.visited.has(i) && !isCur;
+    el.classList.toggle("current", isCur); el.classList.toggle("visited", isVis);
+    const gl = el.querySelector(".glowBg");
+    if(isCur && !gl){ const g=document.createElement("div"); g.className="glowBg"; el.prepend(g); }
+    else if(!isCur && gl) gl.remove();
+  }
+  const pos = nodeCoords(R.node), tok = document.getElementById("heroToken");
+  tok.style.left = (pos.x/410)*100 + "%"; tok.style.top = pos.y + "px";
+  const vp = document.getElementById("boardViewport");
+  const go = () => vp.scrollTo({ top: Math.max(0, pos.y - vp.clientHeight * 0.70), behavior: instant?"auto":"smooth" });
+  if(instant) requestAnimationFrame(go); else go();
+  updateBoardHud();
+}
+
+function renderActiveDiceBar(){
+  const bar = document.getElementById("activeDiceBar");
+  bar.innerHTML = S.equippedDice.map((id, idx)=>{
+    const def = DICE_BY_ID[id], own = S.diceOwned[id] || {level:1};
+    const vEl = document.getElementById("dieVisual" + (idx+1));
+    if(vEl){ vEl.className = `dieVisual rar-${def.rIdx}`; }
+    return `<div class="activeDiePill rar-${def.rIdx}" style="color:var(--ink)">
+      <span class="dBadge">${def.icon}</span>
+      <div class="dMeta"><div class="dNm">${def.name}</div><div class="dLv" style="color:var(--wood)">Lv.${own.level} · ${RARITIES[def.rIdx].name}</div></div>
+    </div>`;
+  }).join("");
+}
+
+function updateBoardHud(){
+  if(!R) return;
+  const st = heroStats();
+  document.getElementById("hudHpText").textContent = `${Math.ceil(R.hp)}/${st.hp}`;
+  document.getElementById("hudHpBar").style.width = Math.max(0, Math.min(100, (R.hp/st.hp)*100)) + "%";
+  document.getElementById("hudStatPill").innerHTML = `ATK ${st.atk}<br>DEF ${st.def}`;
+  document.getElementById("hudStageLbl").textContent = `Ch${R.chapterId}-${R.stage} · ${R.node}/${BOARD_LEN-1}`;
+  document.getElementById("hudProgBar").style.width = (R.node/(BOARD_LEN-1))*100 + "%";
+  document.getElementById("fateBar").style.width = Math.min(100,(R.fate/FATE_MAX)*100) + "%";
+  const btnL = document.getElementById("btnLoaded"), ready = R.fate >= FATE_MAX;
+  btnL.disabled = !ready || busy; btnL.classList.toggle("ready", ready);
+  btnL.textContent = ready ? "🎯 CHỌN SỐ!" : `Loaded ${R.fate}/${FATE_MAX}`;
+  updateTopBar();
+}
+
+function startSelectedStage(){
+  if(S.selectedStage > S.unlockedStage){
+    showToast("🔒 Stage locked — clear the previous stage first!");
+    beep(220, 0.08);
+    return;
+  }
+  if(S.energy < STAGE_COST){ openEnergyModal(); return; }
+  S.energy -= STAGE_COST; saveState();
+  const chId = Math.ceil(S.selectedStage / 5), st = heroStats();
+  R = { chapterId:chId, stage:S.selectedStage, board:generateBoard(), node:0, visited:new Set([0]),
+    hp:st.hp, lastD1:6, lastD2:6, rolls:0, fate:0, lastStandUsed:false, freeRoll:false };
+  autoRoll = false; document.getElementById("btnAuto").classList.remove("on");
+  document.getElementById("hubWrap").style.display = "none";
+  document.getElementById("bottomNav").style.display = "none";
+  document.getElementById("boardScreen").classList.add("active");
+  applyChapterTheme(chId);
+  document.getElementById("dieVisual1").innerHTML = renderPipHTML(6);
+  document.getElementById("dieVisual2").innerHTML = renderPipHTML(6);
+  document.getElementById("btnRoll").disabled = false;
+  renderActiveDiceBar();
+  buildBoardDOM();
+  showToast(`Tiến lên ${CHAPTERS[chId-1].name} Lv.${R.stage}! Đổ 2 Dice để đi!`);
+}
+
+function confirmQuitBoard(){
+  if(busy) return;
+  openModal(`<div class="modalHead"><h2>🏠 Về Home?</h2></div><p>Gold và Gear đã nhặt vẫn được giữ nguyên.</p>`, [
+    {label:"Ở lại",cls:"btn-green",value:"stay"}, {label:"Về Home",cls:"btn-red",value:"quit"}
+  ]).then(v=>{ if(v==="quit") exitBoardToHome(); });
+}
+function exitBoardToHome(){
+  autoRoll=false; R=null;
+  document.getElementById("boardScreen").classList.remove("active");
+  document.getElementById("hubWrap").style.display="flex";
+  document.getElementById("bottomNav").style.display="grid";
+  switchTab("home");
+}
+function toggleAuto(){ autoRoll=!autoRoll; document.getElementById("btnAuto").classList.toggle("on",autoRoll); if(autoRoll&&!busy&&R) onRoll(); }
+function toggleSpeed(){ speedMult=speedMult===1?2:1; document.getElementById("btnSpeed").textContent="x"+speedMult; document.getElementById("btnSpeed").classList.toggle("on",speedMult===2); }
+function openBoardModal(kind){
+  if(busy) return;
+  const box = document.createElement("div");
+  if(kind==="gear") renderGearTab(box, true); else renderDiceTab(box, true);
+  openModal(box.innerHTML, [{label:"Đóng",cls:"btn-gold",value:1}]);
+}
+
+function openLoadedDiePicker(){
+  if(busy || !R || R.fate < FATE_MAX) return;
+  const cards = [2,3,4,5,6,7,8,9,10,12].map(num => {
+    const dest = Math.min(BOARD_LEN-1, R.node+num), meta = NODE_META[R.board[dest]];
+    return `<button class="pickCard" onclick="useLoadedDie(${num})"><div class="pNum">${num}</div><div class="pInfo">Đi ${num} bước<div class="pDest">→ Ô ${dest}: ${meta.name}</div></div></button>`;
+  }).join("");
+  openModal(`<div class="modalHead"><h2>🎯 Loaded 2D6</h2><div class="mSub">Chọn tổng số bước bạn muốn nhảy!</div></div><div class="pickGrid">${cards}</div>`, [{label:"Hủy",cls:"btn-cream",value:0}]);
+}
+function useLoadedDie(total){
+  hideModal(); modalResolve=null; R.fate=0;
+  const d1 = Math.min(6, Math.max(1, Math.floor(total/2))), d2 = total - d1;
+  onRoll(d1, d2);
+}
+
+/* ============================ 2-DICE ROLL & MOVE ============================ */
+async function onRoll(forceD1=null, forceD2=null){
+  if(busy || !R || R.node >= BOARD_LEN - 1) return;
+  busy = true;
+  document.getElementById("btnRoll").disabled = true;
+  document.getElementById("btnLoaded").disabled = true;
+
+  const v1 = document.getElementById("dieVisual1"), v2 = document.getElementById("dieVisual2");
+  v1.classList.add("rolling"); v2.classList.add("rolling"); beep(360, 0.06);
+  for(let t=0;t<6;t++){
+    v1.innerHTML = renderPipHTML(1 + Math.floor(Math.random()*6));
+    v2.innerHTML = renderPipHTML(1 + Math.floor(Math.random()*6));
+    await sleep(55 / speedMult);
+  }
+  const d1 = forceD1 || (1 + Math.floor(Math.random()*6));
+  const d2 = forceD2 || (1 + Math.floor(Math.random()*6));
+  const total = d1 + d2;
+  v1.classList.remove("rolling"); v2.classList.remove("rolling");
+  v1.innerHTML = renderPipHTML(d1); v2.innerHTML = renderPipHTML(d2);
+
+  R.lastD1 = d1; R.lastD2 = d2; R.rolls++;
+  incQuest("q_roll", 1);
+  const isDouble = d1 === d2;
+  if(!forceD1) R.fate = Math.min(FATE_MAX, R.fate + (isDouble ? 2 : 1));
+  beep(isDouble ? 780 : 560, 0.09);
+  if(isDouble || total >= 11) shakeScreen();
+
+  // Trigger Equipped 2-Dice On-Roll Effects!
+  const fx = getEquippedDiceEffects();
+  const st = heroStats();
+  let rollMsg = `🎲 Đổ ${d1} + ${d2} = ${total} bước!`;
+  if(isDouble) rollMsg += " ✨ DOUBLE (+2 Fate)!";
+  if(fx.roll_heal){
+    const h = Math.round(st.hp * (fx.roll_heal / 100));
+    R.hp = Math.min(st.hp, R.hp + h);
+    rollMsg += ` 🌿 +${h} HP`;
+  }
+  if(fx.high_gold && (d1 >= 4 || d2 >= 4)){
+    const g = Math.round(fx.high_gold);
+    S.gold += g; flyLoot("coin.png","pillGold",2);
+    rollMsg += ` 💰 +${g}g`;
+  }
+  if(fx.myth_fate && !R.freeRoll && Math.random() < fx.myth_fate / 100){
+    R.freeRoll = true; rollMsg += " 🌟 EXTRA ROLL!";
+  }
+  showToast(rollMsg);
+
+  const tok = document.getElementById("heroToken");
+  for(let s=0;s<total;s++){
+    if(R.node >= BOARD_LEN - 1) break;
+    R.node++; R.visited.add(R.node);
+    tok.classList.remove("hopping"); void tok.offsetWidth; tok.classList.add("hopping");
+    beep(420 + (s%6)*35, 0.035, "sine", 0.05);
+    updateBoardVisuals(false);
+    await sleep(125 / speedMult);
+    // Mini-boss is a gate: never roll past it.
+    if(R.node === MINIBOSS_NODE) break;
+  }
+  const curEl = document.getElementById("bnode-"+R.node);
+  if(curEl){ curEl.classList.add("landPop"); setTimeout(()=>curEl.classList.remove("landPop"),350); }
+
+  await resolveNode();
+
+  if(R && R.node < BOARD_LEN - 1){
+    document.getElementById("btnRoll").disabled = false;
+    busy = false; updateBoardHud();
+    if(R.freeRoll){ R.freeRoll=false; showToast("🌟 Extra Roll miễn phí!"); await sleep(380/speedMult); onRoll(); }
+    else if(autoRoll){ await sleep(320/speedMult); if(autoRoll && R && !busy) onRoll(); }
+  } else busy = false;
+}
+
+/* ============================ NODE EVENTS ============================ */
+async function resolveNode(){
+  const t = R.board[R.node];
+  if(t==="monster") await runCombat("monster");
+  else if(t==="elite") await runCombat("elite");
+  else if(t==="miniboss"){ await showBossWarning("⚠️ MINI-BOSS APPROACHES!"); await runCombat("miniboss"); }
+  else if(t==="boss"){ await showBossWarning("👑 WARNING: STAGE BOSS!"); await runCombat("boss"); await finishStage(); return; }
+  else if(t==="resource") await eventResource();
+  else if(t==="chest") await eventChest();
+  else if(t==="camp") await eventCamp();
+  else if(t==="shop") await eventShop();
+  else if(t==="dice") await eventDiceShrine();
+  else if(t==="mystery") await eventMystery();
+  saveState(); updateBoardHud();
+}
+
+async function eventResource(){
+  const fx = getEquippedDiceEffects();
+  const goldMult = 1 + (fx.gold_pct || 0) / 100;
+  const gold = Math.round((45 + R.stage * 10 + Math.random()*30) * goldMult);
+  const gem = Math.random() < 0.28 ? 2 : 0;
+  S.gold += gold; S.gems += gem;
+  beep(660,0.09); flyLoot("coin.png","pillGold",4);
+  if(autoRoll){ showToast(`💰 +${gold}g${gem?` +${gem}💎`:""}`); await sleep(320/speedMult); return; }
+  await openModal(`<div class="modalHead"><h2>💰 Kho Báu Ven Đường</h2><div class="mSub">Node ${R.node}</div></div><img class="modalArt" src="assets/coin.png" alt=""><div class="rewardRow"><div class="rewardChip">Gold<b>+${gold}</b></div><div class="rewardChip">Gem<b>+${gem}</b></div><div class="rewardChip">Dice Bonus<b>+${Math.round(fx.gold_pct||0)}%</b></div></div>`, [{label:"Nhận",cls:"btn-gold",value:1}]);
+}
+
+async function eventChest(){
+  const fx = getEquippedDiceEffects();
+  const gShard = 4 + Math.floor(Math.random()*4);
+  S.gearShards += gShard;
+  const slot = GEAR_SLOTS[Math.floor(Math.random()*GEAR_SLOTS.length)];
+  const rareBoost = (fx.boss_loot || 0) / 100;
+  const rIdx = Math.random() < rareBoost ? Math.max(2, weightedRarity(true)) : weightedRarity(false);
+  const drop = makeGear(slot, rIdx);
+  S.bag.unshift(drop);
+  beep(640,0.12);
+  if(autoRoll){ showToast(`📦 Chest: ${drop.name} (${drop.rarity}) → Hòm đồ!`); await sleep(350/speedMult); return; }
+  await openModal(`<div class="modalHead"><h2>📦 Rương Trang Bị</h2><div class="mSub">Node ${R.node} · Đã cất vào Hòm đồ</div></div>
+    <img class="modalArt" src="assets/chest_open.png" alt="">
+    <div class="dieCard" style="max-width:260px;margin:0 auto 8px"><div class="dieCardTop">
+      <div class="dieIconChip rar-${drop.rarityIdx}">${gearGraphicHTML(drop.slot)}</div>
+      <div><div class="dieCardName rt-${drop.rarityIdx}">${drop.name}</div><div class="dieCardSub">${drop.rarity} · Pwr ${gearPower(drop)} · +${gShard}🔹</div></div>
+    </div></div>`, [{label:"Cất vào Hòm đồ",cls:"btn-gold",value:1}]);
+}
+
+async function eventCamp(){
+  const st = heroStats();
+  const pct = 0.30 + (st.passives.regen || 0) / 100;
+  const heal = Math.round(st.hp * pct);
+  R.hp = Math.min(st.hp, R.hp + heal);
+  if(autoRoll){ showToast(`🔥 Campfire: Hồi +${heal} HP`); await sleep(320/speedMult); return; }
+  await openModal(`<div class="modalHead"><h2>🔥 Lửa Trại</h2><div class="mSub">Node ${R.node}</div></div><img class="modalArt" src="assets/tile_campfire.png" alt=""><p>Bạn nghỉ ngơi bên lửa trại và hồi <b>+${heal} HP</b>.</p>`, [{label:"Đi tiếp",cls:"btn-green",value:1}]);
+}
+
+async function eventShop(){
+  if(autoRoll){ showToast("🧙 Đi qua thương nhân"); await sleep(240/speedMult); return; }
+  const slot = GEAR_SLOTS[Math.floor(Math.random()*GEAR_SLOTS.length)];
+  const shopGear = makeGear(slot, Math.random()<0.4 ? 3 : 2);
+  const v = await openModal(`<div class="modalHead"><h2>🧙 Thương Nhân</h2><div class="mSub">Gold: ${fmt(S.gold)}</div></div><img class="modalArt" src="assets/npc_merchant.png" alt="">`, [
+    {label:"🧪 Bình Máu (+35% HP) — 80g",cls:"btn-green",value:"heal",disabled:S.gold<80},
+    {label:`⚔ ${shopGear.name} (${shopGear.rarity}) — 180g`,sub:`Pwr ${gearPower(shopGear)} · Cất vào Hòm đồ`,cls:"btn-gold",value:"gear",disabled:S.gold<180},
+    {label:"Bỏ qua",cls:"btn-cream",value:"leave"}
+  ]);
+  if(v==="heal"&&S.gold>=80){ S.gold-=80; const st=heroStats(); R.hp=Math.min(st.hp,R.hp+Math.round(st.hp*0.35)); }
+  else if(v==="gear"&&S.gold>=180){ S.gold-=180; S.bag.unshift(shopGear); showToast(`⚔ Đã mua ${shopGear.name}!`); }
+}
+
+async function eventDiceShrine(){
+  // Reward a random copy of an owned Dice (or unlock an Uncommon/Rare die!)
+  const ownedIds = Object.keys(S.diceOwned);
+  const pickedId = ownedIds[Math.floor(Math.random()*ownedIds.length)];
+  S.diceOwned[pickedId].copies++;
+  const def = DICE_BY_ID[pickedId];
+  beep(680, 0.12);
+  if(autoRoll){ showToast(`🎲 Dice Shrine: +1 bản sao ${def.name}!`); await sleep(340/speedMult); return; }
+  await openModal(`<div class="modalHead"><h2>🎲 Đền Thờ Xúc Xắc</h2><div class="mSub">Node ${R.node}</div></div>
+    <img class="modalArt" src="assets/npc_fortune.png" alt="">
+    <p>Bạn nhận được <b>+1 bản sao ${def.icon} ${def.name}</b> để nâng cấp Dice!</p>`, [{label:"Nhận",cls:"btn-purple",value:1}]);
+}
+
+async function eventMystery(){
+  const r = Math.random();
+  if(r < 0.35){ const g = 80+R.stage*12; S.gold+=g; showToast(`❔ Mystery: +${g} Gold!`); flyLoot("coin.png","pillGold",3); }
+  else if(r < 0.65){ R.freeRoll=true; showToast("🍀 Mystery: Extra Roll miễn phí!"); }
+  else if(r < 0.85){ const st=heroStats(); const h=Math.round(st.hp*0.25); R.hp=Math.min(st.hp,R.hp+h); showToast(`🧚 Tiên rừng hồi +${h} HP!`); }
+  else { showToast("💀 Bị phục kích!"); await runCombat("monster"); }
+  await sleep(340/speedMult);
+}
+
+/* ============================ COMBAT (2-DICE EFFECTS + 8-GEAR PASSIVES + ULT) ============================ */
+function makeEnemy(kind){
+  const ch = CHAPTERS[R.chapterId - 1], scale = 1 + (R.stage - 1) * 0.22;
+  const isBoss = kind==="boss", isMini = kind==="miniboss", isElite = kind==="elite";
+  const hp  = Math.round((isBoss?880:isMini?540:isElite?350:190)*scale);
+  const atk = Math.round((isBoss?72:isMini?58:isElite?49:35)*scale);
+  const def = Math.round((isBoss?18:isMini?15:isElite?12:7)*scale);
+  const rawName = isBoss?ch.boss:isMini?ch.miniBoss:ch.enemies[Math.floor(Math.random()*ch.enemies.length)];
+  return { name:isElite?"Elite "+rawName:rawName, hp, maxHp:hp, atk, def, kind, art:isBoss?ch.bossArt:(ENEMY_ART_MAP[rawName]||"enemy_skeleton.png") };
+}
+
+async function runCombat(kind){
+  const enemy = makeEnemy(kind);
+  const isBoss = kind==="boss", isMini = kind==="miniboss", isElite = kind==="elite";
+  const s = heroStats(), fx = getEquippedDiceEffects();
+
+  const allMult = 1 + (fx.myth_fate || 0) / 100;
+  const atkMult = (1 + (fx.atk_pct||0)/100) * allMult
+    * ((!isBoss && !isMini) ? (1 + (fx.mob_dmg||0)/100) : 1)
+    * ((isBoss || isMini) ? (1 + (fx.boss_loot||0)/100) : 1);
+  const defMult = (1 + (fx.def_pct||0)/100) * allMult;
+  const enemyAtk = Math.round(enemy.atk * (1 - (fx.enemy_weaken||0)/100));
+
+  const startShield = Math.round(s.hp * ((s.passives.aegis||0) + (fx.start_shield||0)) / 100);
+  const hero = {
+    hp: R.hp, maxHp: Math.round(s.hp * allMult),
+    atk: Math.round(s.atk * atkMult), def: Math.round(s.def * defMult),
+    crit: Math.min(0.85, s.crit + (fx.crit_add||0)/100),
+    ult: Math.min(100, Math.round(fx.ult_boost || 0)),
+    shield: startShield
+  };
+
+  skipBattleFlag = false;
+  const overlay = document.getElementById("overlay"), modalEl = document.getElementById("modal");
+  overlay.classList.remove("hidden");
+  const logs = []; let round = 0;
+
+  // Storm Bolt Die: Opening true lightning strike
+  if(fx.first_true){
+    const bolt = Math.round(hero.atk * (fx.first_true / 100));
+    enemy.hp -= bolt;
+    logs.push(`⚡ <b>Storm Bolt Die</b> giáng sét chuẩn <b>${bolt}</b>!`);
+  }
+  if(startShield > 0) logs.push(`🛡 Tạo Khiên <b>${startShield}</b> đầu trận!`);
+
+  const renderArena = (dmgH=null, dmgE=null, lunge=null, ultFx=false) => {
+    const hTags = [
+      hero.shield>0?`<span class="sTag" style="background:#dbeafe">🛡 ${hero.shield}</span>`:"",
+      (s.passives.burn||fx.burn_pct)?`<span class="sTag" style="background:#ffedd5">🔥 Burn</span>`:"",
+      fx.enemy_weaken?`<span class="sTag" style="background:#e0f2fe">❄️ Frost</span>`:""
+    ].join("");
+    modalEl.innerHTML = `
+      <div class="modalHead">
+        <h2>${isBoss?"👑 BOSS BATTLE":isMini?"💀 MINI-BOSS":isElite?"💀 ELITE":"⚔️ BATTLE"}</h2>
+        <div class="mSub">Round ${round} · 2 Dice Active (${DICE_BY_ID[S.equippedDice[0]].icon} + ${DICE_BY_ID[S.equippedDice[1]].icon})</div>
+      </div>
+      <div class="arena ${ultFx?"ultFlash":""}">
+        <div class="fighter">
+          <div class="fighterImgWrap">
+            <img class="fighterImg ${lunge==="hero"?"lungeR":""} ${dmgH?"hit":""}" src="assets/token.png" alt="">
+            ${dmgH?`<div class="dmgFloat stroke" style="color:#ff6b6b">${dmgH==="MISS"?"MISS!":"-"+dmgH}</div>`:""}
+          </div>
+          <div class="statusTags">${hTags}</div>
+          <div class="fBarWrap">
+            <div class="fNameRow"><span>Hero</span><span>${Math.max(0,Math.ceil(hero.hp))}/${hero.maxHp}</span></div>
+            <div class="fBar hero"><i style="width:${Math.max(0,(hero.hp/hero.maxHp)*100)}%"></i></div>
+            <div class="ultTrack"><i style="width:${Math.min(100,hero.ult)}%"></i></div>
+          </div>
+        </div>
+        <div class="vsBadge">VS</div>
+        <div class="fighter">
+          <div class="fighterImgWrap">
+            <img class="fighterImg ${lunge==="enemy"?"lungeL":""} ${dmgE?"hit":""} ${enemy.hp<=0?"dead":""}" src="assets/${enemy.art}" alt="">
+            ${dmgE?`<div class="dmgFloat stroke" style="color:${dmgE.ult?"#ffe169":dmgE.crit?"#fde047":"#fff"}">${dmgE.ult?"🔥 ":""}-${dmgE.val}${dmgE.crit?"!":""}</div>`:""}
+          </div>
+          <div class="statusTags"></div>
+          <div class="fBarWrap">
+            <div class="fNameRow"><span>${enemy.name}</span><span>${Math.max(0,Math.ceil(enemy.hp))}/${enemy.maxHp}</span></div>
+            <div class="fBar enemy"><i style="width:${Math.max(0,(enemy.hp/enemy.maxHp)*100)}%"></i></div>
+            <div style="height:6px;margin-top:3px"></div>
+          </div>
+        </div>
+      </div>
+      <div class="battleFeed">${logs.slice(-4).map(l=>`<p>${l}</p>`).join("")}</div>
+      <div class="battleCtrlRow">
+        <button class="btn ${speedMult===1?"btn-gold":"btn-cream"} btn-sm" onclick="setBattleSpeed(1)">x1</button>
+        <button class="btn ${speedMult===2?"btn-gold":"btn-cream"} btn-sm" onclick="setBattleSpeed(2)">x2</button>
+        <button class="btn btn-orange btn-sm" onclick="skipBattleFlag=true">SKIP ⏭</button>
+      </div>`;
+  };
+
+  renderArena();
+  while(round < 12 && hero.hp > 0 && enemy.hp > 0){
+    round++;
+    const useUlt = hero.ult >= 100;
+    const phoenixCrit = (fx.myth_crit && round === 1 && (R.lastD1 >= 5 || R.lastD2 >= 5));
+    const isCrit = useUlt || phoenixCrit || Math.random() < hero.crit;
+    let dmg = Math.max(hero.atk - enemy.def, hero.atk * 0.25);
+    const critMult = phoenixCrit ? (fx.myth_crit / 100) : (1.5 + (s.passives.frenzy||0)/100);
+    if(useUlt){
+      dmg = Math.round(dmg * (2.2 + ((fx.ult_boost||0)*0.006)));
+      hero.ult = 0;
+      logs.push(`🔥 <b>EMBER SLASH (ULT)!</b> Gây <b>${dmg}</b>!`);
+    } else {
+      dmg = Math.round(dmg * (isCrit ? critMult : 1));
+      hero.ult = Math.min(100, hero.ult + Math.round(34 * (1 + (s.passives.ultchg||0)/100)));
+      logs.push(`⚔ Hero đánh <b>${dmg}</b>${isCrit?" <span style='color:#d97f18'>CRIT!</span>":""}`);
+    }
+    enemy.hp -= dmg;
+
+    const totalBurn = (s.passives.burn||0) + (fx.burn_pct||0);
+    if(totalBurn > 0 && enemy.hp > 0){
+      const b = Math.round(hero.atk * (totalBurn / 100));
+      enemy.hp -= b; logs.push(`🔥 Burn thêm <b>${b}</b>!`);
+    }
+    if(!skipBattleFlag){
+      beep(useUlt?860:isCrit?700:480, useUlt?0.13:0.06);
+      if(useUlt||isCrit) shakeScreen();
+      renderArena(null, {val:dmg, crit:isCrit, ult:useUlt}, "hero", useUlt);
+      await sleep((useUlt?400:300)/speedMult);
+    }
+    if(enemy.hp <= 0) break;
+
+    // Enemy turn + Swift dodge
+    if(s.passives.swift && Math.random() < s.passives.swift / 100){
+      logs.push(`💨 Hero né đòn thành công!`);
+      if(!skipBattleFlag){ renderArena("MISS", null, "enemy"); await sleep(260/speedMult); }
+      continue;
+    }
+    let edmg = Math.round(Math.max(enemyAtk - hero.def, enemyAtk * 0.2));
+    if(hero.shield > 0){ const ab = Math.min(hero.shield, edmg); hero.shield -= ab; edmg -= ab; }
+    hero.hp -= edmg;
+    hero.ult = Math.min(100, hero.ult + 22);
+    logs.push(`💢 ${enemy.name} đánh <b>${edmg}</b>`);
+    if(s.passives.thorns && edmg > 0){
+      const th = Math.max(1, Math.round(edmg * (s.passives.thorns/100)));
+      enemy.hp -= th; logs.push(`🛡 Thorns phản <b>${th}</b>!`);
+    }
+    if(!skipBattleFlag){ beep(240,0.06,"sawtooth",0.06); renderArena(edmg, null, "enemy"); await sleep(280/speedMult); }
+  }
+
+  if(hero.hp <= 0){ R.lastStandUsed=true; R.hp=1; enemy.hp=0; }
+  else {
+    R.hp = Math.min(s.hp, Math.max(1, Math.round(hero.hp)));
+    const healWinPct = (s.passives.vamp||0) + (fx.win_heal||0) + (fx.myth_crit?8:0);
+    if(healWinPct > 0){ R.hp = Math.min(s.hp, R.hp + Math.round(s.hp * healWinPct / 100)); }
+  }
+
+  incQuest("q_win", 1);
+  if(isElite || isMini) R.fate = Math.min(FATE_MAX, R.fate + 2);
+  const goldGain = Math.round(((isBoss?160:isMini?120:isElite?80:40) + R.stage*10) * (1 + (fx.gold_pct||0)/100));
+  const xpGain = isBoss?55:isMini?35:isElite?25:14;
+  S.gold += goldGain; S.gearShards += isBoss?6:isMini?6:isElite?4:0;
+  let bonusGear = null;
+  if(isMini){
+    const slot = GEAR_SLOTS[Math.floor(Math.random()*GEAR_SLOTS.length)];
+    bonusGear = makeGear(slot, Math.random()<0.45 ? 3 : 2);
+    S.bag.unshift(bonusGear);
+  }
+  gainXp(xpGain); updateBoardHud(); renderArena();
+  if(!skipBattleFlag) await sleep(240/speedMult);
+  flyLoot("coin.png","pillGold",3);
+
+  if(isBoss){ hideModal(); return; }
+  if(autoRoll && !bonusGear){ hideModal(); showToast(`⚔ Thắng ${enemy.name}: +${goldGain}g`); await sleep(280/speedMult); return; }
+
+  await openModal(`
+    <div class="modalHead"><h2>${isMini?"🏆 MINI-BOSS CLEARED!":"🏆 Victory!"}</h2><div class="mSub">${enemy.name} · ${round} Rounds</div></div>
+    <div class="rewardRow"><div class="rewardChip">Gold<b>+${goldGain}</b></div><div class="rewardChip">XP<b>+${xpGain}</b></div><div class="rewardChip">HP Left<b>${Math.ceil(R.hp)}</b></div></div>
+    ${bonusGear?`<p>🎁 Rơi: <b class="rt-${bonusGear.rarityIdx}">${bonusGear.name} (${bonusGear.rarity})</b> → Hòm đồ!</p>`:""}
+  `, [{label:"Continue",cls:"btn-gold",value:1}]);
+}
+function setBattleSpeed(m){ speedMult=m; document.getElementById("btnSpeed").textContent="x"+m; document.getElementById("btnSpeed").classList.toggle("on",m===2); }
+
+async function finishStage(){
+  const st = heroStats(), pct = R.hp / st.hp;
+  let stars = pct>0.8?3:pct>0.5?2:1;
+  if(R.lastStandUsed) stars = 1;
+  const mult = stars===3?1:stars===2?0.75:0.5;
+  const bonusGold = Math.round((150 + R.stage*30)*mult);
+  const gShards = Math.round(10*mult)+3;
+  S.gold += bonusGold; S.gearShards += gShards;
+  S.stars[R.stage] = Math.max(S.stars[R.stage]||0, stars);
+  incQuest("q_clear", 1);
+  if(R.stage >= S.unlockedStage && S.unlockedStage < 15){
+    S.unlockedStage = R.stage + 1; S.selectedStage = S.unlockedStage; S.selectedChapter = Math.ceil(S.selectedStage/5);
+  }
+  saveState(); beep(780,0.18); flyLoot("coin.png","pillGold",5);
+  const starImgs = [1,2,3].map(n=>`<img src="assets/star.png" class="${n<=stars?"":"dim"}" alt="">`).join("");
+  await openModal(`<div class="modalHead"><h2>👑 STAGE CLEAR!</h2><div class="mSub">${CHAPTERS[R.chapterId-1].name} · Lv.${R.stage} · ${R.rolls} Rolls</div></div>
+    <div class="starsRow">${starImgs}</div><p>HP còn lại: <b>${Math.ceil(R.hp)}/${st.hp}</b> (${Math.round(pct*100)}%)</p>
+    <div class="rewardRow"><div class="rewardChip">Gold<b>+${bonusGold}</b></div><div class="rewardChip">Gear Shard<b>+${gShards}</b></div><div class="rewardChip">Stars<b>${stars}★</b></div></div>`,
+    [{label:"🏠 Nhận & Về Home",cls:"btn-gold",value:1}]);
+  exitBoardToHome();
+}
+
+function openModal(html, choices){
+  const overlay = document.getElementById("overlay"), modalEl = document.getElementById("modal");
+  modalEl.innerHTML = html;
+  if(choices && choices.length){
+    const wrap = document.createElement("div"); wrap.className = "choices";
+    choices.forEach(c=>{
+      const b = document.createElement("button"); b.className = "btn " + (c.cls||"btn-cream");
+      if(c.disabled) b.disabled = true;
+      b.innerHTML = `<span>${c.label}${c.sub?`<small>${c.sub}</small>`:""}</span>`;
+      b.onclick = ()=>{ beep(500,0.05); hideModal(); if(modalResolve){ const r=modalResolve; modalResolve=null; r(c.value); } };
+      wrap.appendChild(b);
+    });
+    modalEl.appendChild(wrap);
+  }
+  overlay.classList.remove("hidden");
+  return new Promise(res=>{ modalResolve = res; });
+}
+function hideModal(){ document.getElementById("overlay").classList.add("hidden"); }
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+window.addEventListener("load", ()=>{ S = loadState(); ensureDailyReset(); switchTab("home"); });
+</script>
+</body>
+</html>
